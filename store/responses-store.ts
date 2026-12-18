@@ -117,6 +117,9 @@ interface ResponsesStore {
    * Null when pushStatus is "idle" or "complete".
    */
   pushPhase: PushPhase | null;
+  /** True when the push shown was restored after a page reload, not run in
+   *  this page: unsent responses may have been mid-flight when it reloaded. */
+  pushRestored: boolean;
   /** Snapshot of the pre-push variable check so the card can display
    *  "5 existing, 2 created" both during and after the push. */
   variableStats: VariableReadinessStats | null;
@@ -182,6 +185,7 @@ export const useResponsesStore = create<ResponsesStore>()(
       sourceConfigHash: null,
       sourceSurveyId: null,
       pushStatus: "idle",
+      pushRestored: false,
       pushProgress: idlePushProgress,
       pushPhase: null,
       variableStats: null,
@@ -196,6 +200,7 @@ export const useResponsesStore = create<ResponsesStore>()(
           status: "running",
           error: null,
           pushStatus: "idle",
+          pushRestored: false,
           pushProgress: idlePushProgress,
           debugLog: [],
           progress: {
@@ -274,6 +279,7 @@ export const useResponsesStore = create<ResponsesStore>()(
           sourceConfigHash: null,
           sourceSurveyId: null,
           pushStatus: "idle",
+          pushRestored: false,
           pushProgress: idlePushProgress,
           pushPhase: null,
           variableStats: null,
@@ -284,6 +290,7 @@ export const useResponsesStore = create<ResponsesStore>()(
 
       startPush: (total) =>
         set({
+          pushRestored: false,
           pushStatus: "running",
           pushProgress: { pushed: 0, failed: 0, total },
           // 8c: clear last run's phase / stats; the hook re-sets these.
@@ -304,7 +311,9 @@ export const useResponsesStore = create<ResponsesStore>()(
                   ...r,
                   status: newStatus,
                   ...(pushedResponseId ? { pushedResponseId } : {}),
-                  ...(errorMessage ? { errorMessage } : {}),
+                  // Always replaced: a success clears the old reason, and a
+                  // failure with no reason must not keep a stale one.
+                  errorMessage: success ? undefined : errorMessage,
                 }
               : r,
           );
@@ -321,6 +330,7 @@ export const useResponsesStore = create<ResponsesStore>()(
       resetPush: () =>
         set((s) => ({
           pushStatus: "idle",
+          pushRestored: false,
           pushProgress: idlePushProgress,
           pushPhase: null,
           variableStats: null,
@@ -364,8 +374,18 @@ export const useResponsesStore = create<ResponsesStore>()(
         }
         // Don't carry transient runtime fields across reload.
         state.progress = idleProgress;
-        state.pushStatus = "idle";
-        state.pushProgress = idlePushProgress;
+        // Each response remembers whether it was pushed, so a finished (or
+        // stopped) push is still shown as one after a reload.
+        const pushed = state.responses.filter((r) => r.status === "pushed").length;
+        const failed = state.responses.filter((r) => r.status === "failed").length;
+        if (pushed + failed > 0) {
+          state.pushStatus = "complete";
+          state.pushProgress = { pushed, failed, total: state.responses.length };
+          state.pushRestored = true;
+        } else {
+          state.pushStatus = "idle";
+          state.pushProgress = idlePushProgress;
+        }
         state.pushPhase = null;
         state.variableStats = null;
         state.debugLog = [];

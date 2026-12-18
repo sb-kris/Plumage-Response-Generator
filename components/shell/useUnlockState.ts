@@ -22,7 +22,14 @@ export function useUnlockState(): UnlockState {
     (s) => s.status === "complete" && s.responses.length > 0,
   );
   const pushStarted = useResponsesStore((s) => s.pushStatus !== "idle");
-  const pushComplete = useResponsesStore((s) => s.pushStatus === "complete");
+  // Ticked only when every response reached SurveySparrow: a cancelled push
+  // or one with failures is finished, but not done.
+  const pushComplete = useResponsesStore(
+    (s) =>
+      s.pushStatus === "complete" &&
+      s.responses.length > 0 &&
+      s.responses.every((r) => r.status === "pushed"),
+  );
   const { essentials: list } = useConfigureProgress();
   const essentialsKey = list.map((e) => (e.done ? "1" : "0")).join("");
 

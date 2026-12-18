@@ -302,7 +302,6 @@ function StartChoice() {
 /** Beside each section: what the survey gives us, tips, and the AI shortcut. */
 function GuidePanel({ screen, guide }: { screen: ConfigureScreenId; guide: Guide }) {
   const setAssistantOpen = useConfigureUi((s) => s.setAssistantOpen);
-  const setScreen = useWizardStore((s) => s.setScreen);
   const facts = useSurveyFacts();
   const useCase = useGenerationStore((s) => s.draft.useCase);
   const setUseCase = useGenerationStore((s) => s.setUseCase);
@@ -398,19 +397,6 @@ function GuidePanel({ screen, guide }: { screen: ConfigureScreenId; guide: Guide
         </div>
       )}
 
-      {screen === "configure.timing" && (
-        <p className="text-muted-foreground">
-          The survey&apos;s variables are waiting under{" "}
-          <button
-            type="button"
-            className="font-medium text-primary underline-offset-2 hover:underline"
-            onClick={() => setScreen("configure.variables")}
-          >
-            Custom variables
-          </button>
-          {facts.variableCount > 0 ? ` (${facts.variableCount} found).` : "."}
-        </p>
-      )}
     </div>
   );
 }

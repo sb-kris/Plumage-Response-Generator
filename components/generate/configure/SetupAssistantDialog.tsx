@@ -1,5 +1,7 @@
 "use client";
 
+import { useWizardStore } from "@/store/wizard-store";
+import type { ScreenId } from "@/lib/wizard/screens";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
@@ -405,6 +407,19 @@ export function SetupAssistantDialog({ open, onOpenChange }: Props) {
     if (variableCount > 0) sections.push(`${variableCount} variable${variableCount === 1 ? "" : "s"}`);
     toast.success(`Applied ${sections.join(" · ")}.`);
     onOpenChange(false);
+    // Show the result: the first screen the draft filled in.
+    const target: ScreenId | null = toggles.context
+      ? "configure.context"
+      : toggles.themes
+        ? "configure.themes"
+        : toggles.personaDistribution
+          ? "configure.personas"
+          : variableCount > 0
+            ? "configure.variables"
+            : toggles.timing
+              ? "configure.timing"
+              : null;
+    if (target) useWizardStore.getState().setScreen(target);
   }
 
   return (

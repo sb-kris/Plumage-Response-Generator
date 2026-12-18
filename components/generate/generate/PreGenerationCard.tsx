@@ -154,11 +154,15 @@ export function PreGenerationCard({ gen }: Props) {
           </Alert>
         )}
 
-        {(status === "error" || status === "aborted") && error && (
-          <Alert variant={status === "aborted" ? "warning" : "destructive"}>
+        {(status === "error" || status === "aborted" || status === "interrupted") && error && (
+          <Alert variant={status === "error" ? "destructive" : "warning"}>
             <ShieldAlert className="h-4 w-4" />
             <AlertTitle>
-              {status === "aborted" ? "Generation cancelled" : "Generation failed"}
+              {status === "aborted"
+                ? "Generation cancelled"
+                : status === "interrupted"
+                  ? "The last run stopped before any responses were saved"
+                  : "Generation failed"}
             </AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>

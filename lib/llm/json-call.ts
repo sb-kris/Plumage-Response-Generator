@@ -105,7 +105,12 @@ async function dispatchLLMCall(input: LLMJsonInput): Promise<LLMJsonResult> {
 // (Haiku 5.5, Sonnet 5.5, Opus 5.x). Older ids (4.x) are sent unchanged.
 const ANTHROPIC_EFFORT_MODEL_PATTERN = /^claude-(haiku|sonnet|opus)-5/i;
 
-async function callAnthropic(input: LLMJsonInput, dropEffort = false): Promise<LLMJsonResult> {
+// Models that have refused the effort setting: later calls leave it out.
+const anthropicEffortRefused = new Set<string>();
+
+async function callAnthropic(input: LLMJsonInput, dropNow = false): Promise<LLMJsonResult> {
+  if (dropNow) anthropicEffortRefused.add(input.model);
+  const dropEffort = dropNow || anthropicEffortRefused.has(input.model);
   const { signal, cleanup } = composeSignal(input);
   const endpoint = "https://api.anthropic.com/v1/messages";
   const requestBody = JSON.stringify({
@@ -352,11 +357,23 @@ function paramToDrop(
   return null;
 }
 
+// Optional fields a model has already refused, so only the first call pays
+// for the rejected request. Lives for the life of the server process.
+// Forgotten after ten minutes, so a one-off 400 that only looked like a
+// refusal can't switch JSON mode or effort off for good.
+const REFUSED_TTL_MS = 10 * 60_000;
+const refusedParams = new Map<string, { dropped: DroppedParams; at: number }>();
+
 async function callOpenAICompatible(
   input: LLMJsonInput,
   cfg: OpenAICompatibleConfig,
-  dropped: DroppedParams = {},
+  droppedNow?: DroppedParams,
 ): Promise<LLMJsonResult> {
+  const refusedKey = `${cfg.label}:${input.upstreamModelId ?? input.model}`;
+  const remembered = refusedParams.get(refusedKey);
+  const fresh = remembered && Date.now() - remembered.at < REFUSED_TTL_MS ? remembered.dropped : undefined;
+  const dropped: DroppedParams = droppedNow ?? fresh ?? {};
+  if (droppedNow) refusedParams.set(refusedKey, { dropped: droppedNow, at: Date.now() });
   const { signal, cleanup } = composeSignal(input);
   // OpenRouter custom-model-ID sentinel: the user picked "Custom model" in
   // the UI and the dispatcher passes the real model ID separately.

@@ -73,6 +73,9 @@ export function ProfileBar() {
       if (!isMod) return;
       if (e.key.toLowerCase() === "s") {
         e.preventDefault();
+        // Something is already open on top (the variable sheet, AI Setup):
+        // don't stack the save dialog over it.
+        if (document.querySelector('[role="dialog"]')) return;
         setSaveAsNew(false);
         setSaveOpen(true);
       }

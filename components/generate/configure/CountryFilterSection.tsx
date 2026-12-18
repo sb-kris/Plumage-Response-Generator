@@ -113,6 +113,10 @@ export function CountryFilterSection() {
           ) : (
             /* Populated state */
             <div className="space-y-3">
+              <div className="flex justify-end gap-3 text-[11px] uppercase tracking-wide text-muted-foreground">
+                <span>Weight</span>
+                <span className="mr-10 w-12 text-right">Share</span>
+              </div>
               {countryFilter.map((entry) => (
                 <CountryRow
                   key={entry.code}

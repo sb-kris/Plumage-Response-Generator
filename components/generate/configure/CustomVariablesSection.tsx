@@ -1,7 +1,7 @@
 "use client";
 
 import { WeightControl, WeightTotal } from "@/components/generate/configure/shared/WeightControl";
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useGenerationStore } from "@/store/generation-store";
 import type {
   CustomVariable,
@@ -428,7 +428,9 @@ function validateForm(
   if (!form.apiIdentifier) errs.push("API Identifier is required.");
   else if (!/^[a-z0-9_]{1,35}$/.test(form.apiIdentifier))
     errs.push("API Identifier must be 1 to 35 characters: lowercase letters, digits, or underscores.");
-  else if (variables.some((v) => v.apiIdentifier === form.apiIdentifier && v.id !== editingId))
+  else if (variables.some(
+      (v) => v.apiIdentifier.toLowerCase() === form.apiIdentifier.toLowerCase() && v.id !== editingId,
+    ))
     errs.push("API Identifier is already in use by another variable.");
 
   if (form.type === "STRING") {
@@ -564,6 +566,22 @@ export function CustomVariablesSection() {
   const [errors, setErrors] = useState<string[]>([]);
   // Where the open form came from, for the sheet's one-line explanation.
   const [formSource, setFormSource] = useState<"new" | "survey">("new");
+  const surveyVariableList = useSurveyStore((s) => s.variables.data);
+  // Set when the sheet was asked to close with unsaved changes in it.
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  // The form as it was when the sheet opened, to tell whether anything has
+  // been typed since; and whether an option weight was set by hand.
+  const openedForm = useRef("");
+  const weightsTouched = useRef(false);
+  useEffect(() => {
+    if (!formOpen) return;
+    openedForm.current = JSON.stringify(form);
+    weightsTouched.current = false;
+    setConfirmDiscard(false);
+    // Snapshot once per opening, not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formOpen]);
 
   /** Open the form pre-filled from a variable that exists on the survey. */
   function openSurveyVariable(v: SurveySparrowVariableSummary) {
@@ -583,7 +601,9 @@ export function CustomVariablesSection() {
   }
 
   function openPreset(preset: VariablePreset) {
-    if (variables.some((v) => v.apiIdentifier === preset.apiIdentifier)) {
+    if (
+      variables.some((v) => v.apiIdentifier.toLowerCase() === preset.apiIdentifier.toLowerCase())
+    ) {
       toast.warning(`"${preset.label}" already added`, {
         description: `Edit the existing "${preset.apiIdentifier}" variable below.`,
       });
@@ -597,17 +617,34 @@ export function CustomVariablesSection() {
   }
 
   function openEdit(variable: CustomVariable) {
-    setFormSource("new");
+    // A variable that exists on the survey keeps its identifier fixed here
+    // too: change it and the values would land on a different variable.
+    const onSurvey = (surveyVariableList ?? []).some(
+      (v) => v.name.toLowerCase() === variable.apiIdentifier.toLowerCase(),
+    );
+    setFormSource(onSurvey ? "survey" : "new");
     setForm(variableToForm(variable));
     setEditingId(variable.id);
     setErrors([]);
     setFormOpen(true);
   }
 
+  // editingId is left as it is, so the title doesn't change to "New
+  // variable" while the sheet slides shut. Every way of opening sets it.
   function closeForm() {
     setFormOpen(false);
-    setEditingId(null);
     setErrors([]);
+    setConfirmDiscard(false);
+  }
+
+  /** Escape, the close button or a click outside: don't throw away typing. */
+  function requestClose() {
+    if (JSON.stringify(form) === openedForm.current) {
+      closeForm();
+      return;
+    }
+    // Asked inside the sheet: a toast can't be clicked while a sheet is open.
+    setConfirmDiscard(true);
   }
 
   function handleSave() {
@@ -684,8 +721,9 @@ export function CustomVariablesSection() {
         100,
       );
       const untouched =
-        prev.stringOptions.every((o) => o.weight === 0) ||
-        even.every((e) => prev.stringOptions.find((o) => o.id === e.key)?.weight === e.value);
+        !weightsTouched.current &&
+        (prev.stringOptions.every((o) => o.weight === 0) ||
+          even.every((e) => prev.stringOptions.find((o) => o.id === e.key)?.weight === e.value));
       if (!untouched) return { ...prev, stringOptions: options, stringOptionDraft: "" };
       const spread = distributeEvenly(
         options.map((o) => ({ key: o.id, value: o.weight })),
@@ -720,6 +758,7 @@ export function CustomVariablesSection() {
     const val = parseInt(raw, 10);
     if (!Number.isFinite(val)) return;
     const clamped = Math.max(0, Math.min(100, val));
+    weightsTouched.current = true;
     const items: WeightedItem[] = form.stringOptions.map((o) => ({
       key: o.id,
       value: o.weight,
@@ -852,7 +891,7 @@ export function CustomVariablesSection() {
                   key={v.id}
                   className={cn(
                     "flex items-start justify-between gap-3 rounded-md border bg-background p-3",
-                    editingId === v.id && "border-primary/50 bg-primary/5",
+                    formOpen && editingId === v.id && "border-primary/50 bg-primary/5",
                   )}
                 >
                   <div className="min-w-0 space-y-0.5">
@@ -952,7 +991,7 @@ export function CustomVariablesSection() {
 
       {/* Add / edit form, in a side sheet: always fully in view, with its
           own Save and Cancel, so nothing has to scroll into place. */}
-      <Sheet open={formOpen} onOpenChange={(o) => !o && closeForm()}>
+      <Sheet open={formOpen} onOpenChange={(o) => !o && requestClose()}>
         <SheetContent
           tabIndex={-1}
           onOpenAutoFocus={(e) => {
@@ -1136,9 +1175,23 @@ export function CustomVariablesSection() {
             </div>
           </SheetBody>
           <SheetFooter>
-            <Button type="button" variant="ghost" onClick={closeForm}>
-              Cancel
-            </Button>
+            {confirmDiscard ? (
+              <>
+                <p role="alert" className="mr-auto text-sm font-medium text-warning">
+                  This variable isn&apos;t saved yet.
+                </p>
+                <Button type="button" variant="ghost" onClick={closeForm}>
+                  Discard
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setConfirmDiscard(false)}>
+                  Keep editing
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="ghost" onClick={closeForm}>
+                Cancel
+              </Button>
+            )}
             <Button type="button" onClick={handleSave}>
               {editingId ? "Save changes" : "Add variable"}
             </Button>

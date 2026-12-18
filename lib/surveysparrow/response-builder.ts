@@ -510,6 +510,28 @@ function repairChoiceIds(
   return kept;
 }
 
+/**
+ * The answers a push will actually send for this response: choice answers
+ * repaired, with the option SurveySparrow refused (if any) swapped out.
+ * Returns the same object when nothing changes.
+ */
+export function answersAsSent(
+  response: GeneratedResponse,
+  persona: Persona,
+  questions: Question[],
+): GeneratedResponse["answers"] {
+  const refused = parseRejectedChoice(response.errorMessage);
+  const repaired = repairChoiceAnswers(response.answers, persona, {
+    questions,
+    ...(refused
+      ? { blockedChoices: new Map([[refused.questionId, new Set([refused.choiceId])]]) }
+      : {}),
+  });
+  return JSON.stringify(repaired) === JSON.stringify(response.answers)
+    ? response.answers
+    : repaired;
+}
+
 /** The response's answers with every choice answer repaired (see above). */
 function repairChoiceAnswers(
   answers: GeneratedResponse["answers"],

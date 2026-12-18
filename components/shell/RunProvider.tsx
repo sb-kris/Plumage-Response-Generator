@@ -1,6 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useWizardStore } from "@/store/wizard-store";
 import { usePersonasStore } from "@/store/personas-store";
 import { useResponsesStore } from "@/store/responses-store";
 import {
@@ -56,6 +59,56 @@ export function RunProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [running]);
+
+  // A run that finishes while the person is somewhere else: tell them, with
+  // a way straight to the result. (On the run's own screen, the screen
+  // itself moves them on.)
+  const pathname = usePathname();
+  const router = useRouter();
+  const genStatus = useResponsesStore((s) => s.status);
+  const synthStatus = usePersonasStore((s) => s.status);
+  // The screen as rendered, read before the run's own screen can move on.
+  const shownScreen = useWizardStore((s) => s.screen);
+  const screenAtRender = useRef(shownScreen);
+  const prevGen = useRef(genStatus);
+  const prevSynth = useRef(synthStatus);
+  useEffect(() => {
+    const wasGen = prevGen.current;
+    const wasSynth = prevSynth.current;
+    prevGen.current = genStatus;
+    prevSynth.current = synthStatus;
+    const screen = screenAtRender.current;
+    const { setScreen } = useWizardStore.getState();
+    const onGenerate = pathname === "/generate";
+    const go = (target: ScreenId) => {
+      setScreen(target);
+      if (!onGenerate) router.push(`/generate?s=${target}`);
+    };
+    if (wasGen === "running" && genStatus === "complete" && !(onGenerate && screen === "generate.run")) {
+      const count = useResponsesStore.getState().responses.length;
+      if (count > 0) {
+        toast.success(`${count.toLocaleString()} responses generated`, {
+          description: "Nothing has been sent to SurveySparrow yet.",
+          action: useResponsesStore.getState().skipPreview
+            ? { label: "Go to push", onClick: () => go("generate.push") }
+            : { label: "View preview", onClick: () => go("generate.preview") },
+        });
+      }
+    }
+    if (wasSynth === "running" && synthStatus === "complete" && !(onGenerate && screen === "personas")) {
+      const count = usePersonasStore.getState().personas.length;
+      if (count > 0) {
+        toast.success(`${count.toLocaleString()} personas created`, {
+          action: { label: "Review", onClick: () => go("personas") },
+        });
+      }
+    }
+  }, [genStatus, synthStatus, pathname, router]);
+  // After the effect above, so a screen change made in the same commit as a
+  // finished run is not seen until the next one.
+  useEffect(() => {
+    screenAtRender.current = shownScreen;
+  }, [shownScreen]);
 
   const value = useMemo(() => ({ synth, gen, push }), [synth, gen, push]);
   return <RunContext.Provider value={value}>{children}</RunContext.Provider>;

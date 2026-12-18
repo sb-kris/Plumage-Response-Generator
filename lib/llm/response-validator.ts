@@ -707,12 +707,16 @@ function validateSingleChoice(
   if (id === null) {
     return { error: { field: "value", message: `Could not coerce choice ID from: ${JSON.stringify(value)}` } };
   }
-  const found = choices.find((c) => c.id === id);
+  // "Other" / "None of the above" can't be pushed as a plain choice, so they
+  // are not valid picks while the question has ordinary options.
+  const ordinary = choices.filter((c) => !c.special);
+  const pickable = ordinary.length > 0 ? ordinary : choices;
+  const found = pickable.find((c) => c.id === id);
   if (!found || found.id == null) {
     return {
       error: {
         field: "value",
-        message: `Choice ID ${id} not in this question's options. Valid IDs: ${choices.map((c) => c.id).join(", ")}.`,
+        message: `Choice ID ${id} not in this question's options. Valid IDs: ${pickable.map((c) => c.id).join(", ")}.`,
       },
     };
   }
@@ -741,6 +745,7 @@ function validateMultiChoice(
     return { error: { field: "value", message: `Multi-choice answer must include at least 1 option.` } };
   }
   const out: Array<{ id: number; label: string }> = [];
+  let pickedSpecial = false;
   for (const v of value) {
     const id = coerceInteger(v);
     if (id === null) {
@@ -758,8 +763,24 @@ function validateMultiChoice(
     if (out.some((x) => x.id === found.id)) continue; // dedupe silently
     // "Other" / "None of the above" / "All of the above" can't be pushed as
     // a plain choice, so a pick of one is dropped and made up for below.
-    if (found.special) continue;
+    if (found.special) {
+      pickedSpecial = true;
+      continue;
+    }
     out.push({ id: found.id, label: found.text });
+  }
+  // Only "None of the above" / "Other" was picked: ask the model again
+  // rather than inventing a pick that reverses what the persona meant.
+  if (out.length === 0 && pickedSpecial && choices.some((c) => !c.special)) {
+    return {
+      error: {
+        field: "value",
+        message: `Pick from these option IDs only: ${choices
+          .filter((c) => !c.special)
+          .map((c) => c.id)
+          .join(", ")}.`,
+      },
+    };
   }
   // Hold the survey's own selection limit ("pick exactly 3", "pick 2 to 4").
   // The model is told the limit but cheaper models don't always keep to it,

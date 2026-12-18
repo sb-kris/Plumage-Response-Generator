@@ -204,7 +204,7 @@ function createSSEStream(
           const eventType =
             event.type === "batch_warning" ? "warning" : event.type;
           const payload = JSON.stringify(
-            event.type === "progress" || event.type === "complete"
+            event.type === "progress" || event.type === "complete" || event.type === "error"
               ? { ...event, usage: getUsage() }
               : event,
           );
@@ -216,7 +216,7 @@ function createSSEStream(
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : "Unknown error";
-        const payload = JSON.stringify({ type: "error", message });
+        const payload = JSON.stringify({ type: "error", message, usage: getUsage() });
         safeEnqueue(encoder.encode(`event: error\ndata: ${payload}\n\n`));
       } finally {
         if (!consumerGone) {

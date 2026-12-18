@@ -7,7 +7,7 @@ import { useSetupStore } from "@/store/setup-store";
 import { useSurveyStore } from "@/store/survey-store";
 import { useGenerationStore } from "@/store/generation-store";
 import { loggedFetch } from "@/store/api-logs-store";
-import { buildSSBatchPayload, parseRejectedChoice } from "@/lib/surveysparrow/response-builder";
+import { answersAsSent, buildSSBatchPayload, parseRejectedChoice } from "@/lib/surveysparrow/response-builder";
 import { ensureSurveyVariablesExist } from "@/lib/surveysparrow/ensure-variables";
 import { useRunSurveyGuard } from "@/components/generate/shared/useRunSurveyGuard";
 
@@ -61,12 +61,17 @@ export function usePushResponses(): PushResponsesHookState {
 
   const abortRef = useRef<AbortController | null>(null);
 
+  // Without the questions a push would skip display logic and answer repair.
+  const questionsLoaded = useSurveyStore(
+    (s) => s.questions.status === "ok" && (s.questions.data?.length ?? 0) > 0,
+  );
   const reasonNotReady = computeReasonNotReady({
     ssApiKey: ss.apiKey,
     ssConnectionStatus: ssConnection.status,
     responsesCount: responses.length,
     surveyId: selectedSurveyId,
     staleSurveyName: responsesStale ? staleSurveyName : null,
+    questionsLoaded,
   });
   const canPush = reasonNotReady === null;
 
@@ -91,6 +96,10 @@ export function usePushResponses(): PushResponsesHookState {
     );
     // Only push responses that haven't already been successfully pushed.
     const toPush = currentResponses.filter((r) => r.status !== "pushed");
+    // Taken now, before the variable check below: the survey's questions are
+    // dropped from the store if the SurveySparrow key is edited mid-push,
+    // and a push with no questions would skip display logic and repair.
+    const surveyQuestions = useSurveyStore.getState().questions.data ?? [];
 
     if (toPush.length === 0) {
       finishPush();
@@ -227,13 +236,11 @@ export function usePushResponses(): PushResponsesHookState {
     setPushPhase("pushing_responses");
     // ------------------------------------------------------------------
 
-    // Build a question-id → parent-question-id lookup for the push payload.
-    // Read fresh from the survey store at push time so we always get the
-    // current survey's question metadata, not a stale closure value.
+    // Build a question-id → parent-question-id lookup for the push payload,
+    // from the questions captured when this push started.
     // Without this map, follow-up types like NPSFeedback would push without
     // a parent reference and SurveySparrow would silently drop the answer
     // (rendering "Not Answered" in the response viewer).
-    const surveyQuestions = useSurveyStore.getState().questions.data ?? [];
     const questionParents = new Map<number, number>();
     const questionScales = new Map<number, { min: number; max: number }>();
     // `extractQuestionDisplay` is already exported and uses the same
@@ -268,6 +275,7 @@ export function usePushResponses(): PushResponsesHookState {
     }
 
     // Build (response, persona) pairs, skipping any orphaned responses.
+    const swapped = new Map<string, (typeof toPush)[0]["answers"]>();
     const pairs: Array<{ responseId: string; personaName: string; response: typeof toPush[0]; persona: ReturnType<typeof personasById.get> }> = [];
     for (const response of toPush) {
       const persona = personasById.get(response.personaId);
@@ -275,7 +283,19 @@ export function usePushResponses(): PushResponsesHookState {
         recordPushResult(response.id, false, undefined, "Persona not found in session");
         continue;
       }
-      pairs.push({ responseId: response.id, personaName: response.personaName, response, persona });
+      // Keep what is stored in step with what is sent, so Preview and the
+      // CSV show the option that actually reached SurveySparrow.
+      const sent = answersAsSent(response, persona, surveyQuestions);
+      const toSend = sent === response.answers ? response : { ...response, answers: sent };
+      if (toSend !== response) swapped.set(response.id, sent);
+      pairs.push({ responseId: response.id, personaName: response.personaName, response: toSend, persona });
+    }
+    if (swapped.size > 0) {
+      useResponsesStore.setState((s) => ({
+        responses: s.responses.map((r) =>
+          swapped.has(r.id) ? { ...r, answers: swapped.get(r.id)! } : r,
+        ),
+      }));
     }
 
     const totalBatches = Math.ceil(pairs.length / BATCH_SIZE);
@@ -530,6 +550,7 @@ function computeReasonNotReady(input: {
   surveyId: number | null;
   /** Set when the responses belong to a different survey. */
   staleSurveyName: string | null;
+  questionsLoaded: boolean;
 }): string | null {
   if (!input.ssApiKey) {
     return "Your SurveySparrow API key isn't loaded. Keys clear on reload unless you turned on “Remember on this device”. Go back to Setup, paste the key again, and click Test connection.";
@@ -542,6 +563,9 @@ function computeReasonNotReady(input: {
   }
   if (input.responsesCount === 0) {
     return "No responses to push yet. Generate them first.";
+  }
+  if (!input.questionsLoaded) {
+    return "The survey's questions aren't loaded, so answers can't be checked before sending. Wait a moment, or reload them from the Survey step.";
   }
   if (input.staleSurveyName !== null) {
     return `These responses were generated for \u201C${input.staleSurveyName}\u201D, not the selected survey. Switch back to that survey in step 1, or generate new responses.`;

@@ -104,7 +104,10 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <nav aria-label="Main" className="scrollbar-thin flex-1 space-y-1 overflow-y-auto px-3 pb-3">
+      {/* The steps scroll; Profiles and Logs stay in view below them, however
+          short the window or long the open step. */}
+      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+        <div className="scrollbar-thin min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
         <TopLink href="/" active={pathname === "/"} onNavigate={onNavigate} icon={<Plug />}>
           Setup
           {connected ? <Check className="ml-auto h-4 w-4 opacity-70" aria-label="Connected" /> : null}
@@ -133,7 +136,11 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
               unlocked &&
               !isCurrent &&
               (step.n === 2
-                ? furthestStep >= 3
+                ? // Moved past it, and nothing required is left to fill in.
+                  furthestStep >= 3 &&
+                  step.screens
+                    .filter((d) => d.essential && d.essential !== "variables")
+                    .every((d) => isDone(d.id, unlock))
                 : step.grouped
                   ? step.screens.every((d) => isDone(d.id, unlock))
                   : isDone(first.id, unlock));
@@ -242,7 +249,8 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
             );
           })}
         </ol>
-
+        </div>
+        <div className="space-y-1 border-t border-sidebar-border px-3 py-2">
         <TopLink
           href="/profiles"
           active={pathname.startsWith("/profiles")}
@@ -260,6 +268,7 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
         >
           Logs
         </TopLink>
+        </div>
       </nav>
 
       <div className="space-y-2 border-t border-sidebar-border px-3 py-3">

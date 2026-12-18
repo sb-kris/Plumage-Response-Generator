@@ -85,8 +85,11 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
   // with zero failures. Module-level guard in celebrateFirstPush prevents
   // re-firing on subsequent successful pushes.
   const notSentCount = responses.filter((r) => r.status === "generated").length;
+  // A push restored after a reload is old news: no confetti, no failure cue.
+  const pushRestored = useResponsesStore((s) => s.pushRestored);
   useEffect(() => {
     if (
+      !pushRestored &&
       pushStatus === "complete" &&
       pushProgress.failed === 0 &&
       pushProgress.pushed > 0 &&
@@ -94,7 +97,7 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
     ) {
       void celebrateFirstPush();
     }
-  }, [pushStatus, pushProgress.failed, pushProgress.pushed, notSentCount]);
+  }, [pushRestored, pushStatus, pushProgress.failed, pushProgress.pushed, notSentCount]);
 
   // Failure cue — fires once each time a push completes with any failures.
   // Distinct from celebration: we WANT this to fire every time (not session-
@@ -103,10 +106,10 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
   // pushed counts can't accidentally double-fire — we only react to the
   // moment the status flips to "complete".
   useEffect(() => {
-    if (pushStatus === "complete" && pushProgress.failed > 0) {
+    if (!pushRestored && pushStatus === "complete" && pushProgress.failed > 0) {
       void playFailureCue();
     }
-  }, [pushStatus, pushProgress.failed]);
+  }, [pushRestored, pushStatus, pushProgress.failed]);
 
   const isRunning = pushStatus === "running";
   const isComplete = pushStatus === "complete";
@@ -370,11 +373,22 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
               </Button>
             </>
           )}
+          {pushRestored && wasCancelled && (
+            <p className="basis-full text-xs text-warning">
+              The page was reloaded while this push was running. Some of the{" "}
+              {remainingCount.toLocaleString()} unsent responses may already be in
+              SurveySparrow: check the survey before sending them, or you may get duplicates.
+            </p>
+          )}
           {/* "Send remaining" — continues after a cancel (pushes all non-pushed). */}
           {isComplete && (wasCancelled || failedResponses.length > 0) && (
             <Button
               size="sm"
-              onClick={() => void push()}
+              // After a reload mid-push, the unsent ones may already have
+              // arrived: confirm before sending them (again).
+              onClick={() =>
+                pushRestored && wasCancelled ? setConfirmMode("push") : void push()
+              }
               disabled={!canPush}
               className="gap-1.5"
             >
