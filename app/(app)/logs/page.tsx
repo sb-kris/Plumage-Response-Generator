@@ -195,7 +195,7 @@ export default function ApiLogsPage() {
     <div className="space-y-4">
       <ScreenHeading
         title="Logs"
-        description="Every call Plumage makes to SurveySparrow and your AI provider. If a run fails, the exact error is here. Logs are kept in memory and clear when the server restarts."
+        description="Every call this browser made to SurveySparrow and your AI provider. If a run fails, the exact error is here. Other people using Plumage can't see these, and you can't see theirs. Logs are kept in server memory and clear when the server restarts."
       />
 
       <Card>

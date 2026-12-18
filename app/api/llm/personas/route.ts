@@ -17,6 +17,7 @@
 
 import { addUsage, ZERO_USAGE, type TokenUsage } from "@/lib/llm/usage";
 import { type NextRequest } from "next/server";
+import { withLogSession } from "@/lib/server/log-session";
 import {
   synthesizePersonas,
   type SynthesizeEvent,
@@ -53,7 +54,7 @@ interface RequestBody {
   };
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let body: RequestBody;
   try {
     body = (await req.json()) as RequestBody;
@@ -245,3 +246,6 @@ function jsonError(status: number, message: string) {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+// Logs this route's upstream calls under the caller's browser session.
+export const POST = withLogSession(handlePOST);
