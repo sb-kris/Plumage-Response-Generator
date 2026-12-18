@@ -113,12 +113,7 @@ export function GeneratingCard({ gen }: Props) {
           </Alert>
         )}
 
-        <div>
-          <Button variant="outline" size="sm" onClick={cancel} className="gap-1.5">
-            <X className="h-3.5 w-3.5" />
-            Cancel generation
-          </Button>
-        </div>
+        {/* Cancel is in the bar at the foot of the screen. */}
       </CardContent>
     </Card>
   );

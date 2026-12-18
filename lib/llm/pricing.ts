@@ -78,7 +78,24 @@ function withLegacy(p: ModelPricing): ModelPricing & LegacyAlias {
 // estimator surfaces "pricing unavailable" instead of guessing.
 
 const RAW_PRICING: Record<string, ModelPricing> = {
-  // ─── Anthropic (verified May 2026; same numbers shipped in the prior table) ─
+  // ─── Anthropic (platform.claude.com/docs/en/about-claude/pricing, 2026-12-17) ─
+  "claude-haiku-5-5": {
+    inputPerMTokUsd: 0.1,
+    outputPerMTokUsd: 0.5,
+    cachedInputPerMTokUsd: 0.01,
+    source: "official",
+    verifiedAt: "2026-12-17",
+    notes:
+      "For prompts up to 100K tokens ($0.50 / $2.50 beyond; Plumage prompts are far smaller). Newer tokenizer counts roughly 30% more tokens than Haiku 4.5 for the same text, and thinking tokens bill as output.",
+  },
+  "claude-sonnet-5-5": {
+    inputPerMTokUsd: 2.0,
+    outputPerMTokUsd: 10.0,
+    cachedInputPerMTokUsd: 0.1,
+    source: "official",
+    verifiedAt: "2026-12-17",
+    notes: "Newer tokenizer counts roughly 30% more tokens than Sonnet 4.6; thinking tokens bill as output.",
+  },
   "claude-haiku-4-5-20251001": {
     inputPerMTokUsd: 1.0,
     outputPerMTokUsd: 5.0,
@@ -92,13 +109,30 @@ const RAW_PRICING: Record<string, ModelPricing> = {
     verifiedAt: "2026-05",
   },
   "claude-opus-4-7": {
-    inputPerMTokUsd: 15.0,
-    outputPerMTokUsd: 75.0,
+    // Was listed at $15 / $75 (the Opus 4.1 price). Official is $5 / $25.
+    inputPerMTokUsd: 5.0,
+    outputPerMTokUsd: 25.0,
     source: "official",
-    verifiedAt: "2026-05",
+    verifiedAt: "2026-12-17",
   },
 
   // ─── OpenAI ──────────────────────────────────────────────────────────────
+  // GPT-6 tier: developers.openai.com/api/docs/pricing, standard tier, prompts
+  // up to 272K tokens, read 2026-12-17. Reasoning tokens bill as output.
+  "gpt-6-luna": {
+    inputPerMTokUsd: 0.1,
+    outputPerMTokUsd: 0.5,
+    cachedInputPerMTokUsd: 0.01,
+    source: "official",
+    verifiedAt: "2026-12-17",
+  },
+  "gpt-6.1-terra": {
+    inputPerMTokUsd: 1.0,
+    outputPerMTokUsd: 5.0,
+    cachedInputPerMTokUsd: 0.05,
+    source: "official",
+    verifiedAt: "2026-12-17",
+  },
   // 4o family — well-known pricing, kept as-is from the prior table.
   "gpt-4o-mini": {
     inputPerMTokUsd: 0.15,

@@ -7,7 +7,7 @@ import { useSetupStore } from "@/store/setup-store";
 import { useSurveyStore } from "@/store/survey-store";
 import { useGenerationStore } from "@/store/generation-store";
 import { loggedFetch } from "@/store/api-logs-store";
-import { buildSSBatchPayload } from "@/lib/surveysparrow/response-builder";
+import { buildSSBatchPayload, parseRejectedChoice } from "@/lib/surveysparrow/response-builder";
 import { ensureSurveyVariablesExist } from "@/lib/surveysparrow/ensure-variables";
 import { useRunSurveyGuard } from "@/components/generate/shared/useRunSurveyGuard";
 
@@ -253,6 +253,18 @@ export function usePushResponses(): PushResponsesHookState {
       if (scale) {
         questionScales.set(q.id, scale);
       }
+    }
+
+    // A response SurveySparrow refused carries the refused option in its
+    // error message; the payload builder swaps that option on that response
+    // only, so "Retry failed" can succeed.
+    const swaps = toPush.filter((r) => parseRejectedChoice(r.errorMessage)).length;
+    if (swaps > 0) {
+      appendDebugLog({
+        time: Date.now(),
+        kind: "info",
+        label: `Swapping the refused option on ${swaps} response${swaps === 1 ? "" : "s"}`,
+      });
     }
 
     // Build (response, persona) pairs, skipping any orphaned responses.

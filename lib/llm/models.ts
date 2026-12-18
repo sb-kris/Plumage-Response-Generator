@@ -238,14 +238,52 @@ export const MODELS: ModelOption[] = [
   // BOTH persona synthesis and response generation. Sonnet/Opus stay
   // available but neither is the default — they're positioned as
   // premium upgrades for executive demos or unusually nuanced surveys.
+  // Dec 2026 sweep: Haiku 5.5 ($0.10 / $0.50 per 1M) replaces Haiku 4.5
+  // ($1 / $5) as the default. Sonnet 5.5 ($2 / $10) undercuts Sonnet 4.6.
+  {
+    id: "claude-haiku-5-5",
+    provider: "anthropic",
+    label: "Claude Haiku 5.5",
+    tagline: "Recommended · lowest cost",
+    tooltip:
+      "Recommended Anthropic default for personas and responses. About a tenth of the price of Haiku 4.5 per token, and better at following instructions. Use it for almost every run.",
+    recommendedFor: ["personas", "responses"],
+    mode: "economy",
+    qualityTier: "good",
+    costTier: "very_low",
+    speedTier: "very_fast",
+    riskLevel: "enterprise_safe",
+    supportsJson: true,
+    contextWindow: 1_000_000,
+    maxOutputTokens: 128_000,
+    defaultForPersona: true,
+    defaultForResponse: true,
+  },
+  {
+    id: "claude-sonnet-5-5",
+    provider: "anthropic",
+    label: "Claude Sonnet 5.5",
+    tagline: "Premium · executive demos",
+    tooltip:
+      "Higher quality for demos in front of executives, or unusually nuanced or multilingual surveys. Costs about 20 times Haiku 5.5, and a third less than Sonnet 4.6.",
+    recommendedFor: [],
+    mode: "premium",
+    qualityTier: "strong",
+    costTier: "medium",
+    speedTier: "fast",
+    riskLevel: "enterprise_safe",
+    supportsJson: true,
+    contextWindow: 1_000_000,
+    maxOutputTokens: 128_000,
+  },
   {
     id: "claude-haiku-4-5-20251001",
     provider: "anthropic",
     label: "Claude Haiku 4.5",
-    tagline: "Recommended low-cost default",
+    tagline: "Previous default · 10× the price of 5.5",
     tooltip:
-      "Recommended low-cost Anthropic default for both personas and responses. Fast enough for bulk demo generation and good for most SE workflows. Upgrade only when a demo needs more nuance than cost savings.",
-    recommendedFor: ["personas", "responses"],
+      "The previous low-cost default. Still works, but Haiku 5.5 is about a tenth of the price. Keep it only if a saved profile depends on it.",
+    recommendedFor: [],
     mode: "balanced",
     qualityTier: "good",
     costTier: "medium",
@@ -254,16 +292,14 @@ export const MODELS: ModelOption[] = [
     supportsJson: true,
     contextWindow: 200_000,
     maxOutputTokens: 8_192,
-    defaultForPersona: true,
-    defaultForResponse: true,
   },
   {
     id: "claude-sonnet-4-6",
     provider: "anthropic",
     label: "Claude Sonnet 4.6",
-    tagline: "Premium — executive demos",
+    tagline: "Older premium · Sonnet 5.5 is cheaper",
     tooltip:
-      "Premium quality. Pick when the demo lands in front of executives, the survey is unusually nuanced or multilingual, and quality matters more than cost. Otherwise Haiku 4.5 is the cheaper recommended path.",
+      "The previous premium model. Sonnet 5.5 is newer and about a third cheaper, so prefer that unless a saved profile depends on this one.",
     recommendedFor: [],
     mode: "premium",
     qualityTier: "strong",
@@ -280,7 +316,7 @@ export const MODELS: ModelOption[] = [
     label: "Claude Opus 4.7",
     tagline: "Highest quality · rarely needed",
     tooltip:
-      "Premium tier. Almost never the right call for demo data — pick only when responses need exceptional nuance (e.g. a high-stakes regulated-industry pitch). Significantly more expensive than Haiku 4.5.",
+      "Premium tier. Almost never the right call for demo data — pick only when responses need exceptional nuance (e.g. a high-stakes regulated-industry pitch). Far more expensive than Haiku 5.5.",
     recommendedFor: [],
     mode: "premium",
     qualityTier: "premium",
@@ -293,14 +329,56 @@ export const MODELS: ModelOption[] = [
   },
 
   // ─── OpenAI ────────────────────────────────────────────────────────────
+  // Dec 2026 sweep: GPT-6 Luna ($0.10 / $0.50 per 1M) is now OpenAI's
+  // cheapest text model; GPT-6.1 Terra ($1 / $5) is the step up. Both run on
+  // Chat Completions. Luna is the default for both phases; if it rejects
+  // JSON mode or the effort setting, json-call.ts retries without them.
+  {
+    id: "gpt-6-luna",
+    provider: "openai",
+    label: "GPT-6 Luna",
+    tagline: "Recommended · lowest cost",
+    tooltip:
+      "Recommended OpenAI default for personas and responses. OpenAI's cheapest current model, built for high-volume work, and cheaper per token than GPT-4o Mini and GPT-4.1 Mini.",
+    recommendedFor: ["personas", "responses"],
+    mode: "ultra_low_cost",
+    qualityTier: "good",
+    costTier: "very_low",
+    speedTier: "very_fast",
+    riskLevel: "enterprise_safe",
+    supportsJson: true,
+    contextWindow: 1_050_000,
+    maxOutputTokens: 128_000,
+    defaultForPersona: true,
+    defaultForResponse: true,
+    notes: "Added Dec 2026. Not yet run end to end in Plumage.",
+  },
+  {
+    id: "gpt-6.1-terra",
+    provider: "openai",
+    label: "GPT-6.1 Terra",
+    tagline: "New · stronger, still low cost",
+    tooltip:
+      "The step up from Luna: stronger writing at about 10 times Luna's price, still below GPT-4o. New to Plumage: press Test connection after choosing it, and try a small run first.",
+    recommendedFor: [],
+    mode: "balanced",
+    qualityTier: "strong",
+    costTier: "low",
+    speedTier: "fast",
+    riskLevel: "enterprise_safe",
+    supportsJson: true,
+    contextWindow: 1_050_000,
+    maxOutputTokens: 128_000,
+    notes: "Added Dec 2026. Not yet run end to end in Plumage.",
+  },
   {
     id: "gpt-4o-mini",
     provider: "openai",
     label: "GPT-4o Mini",
-    tagline: "Recommended low-cost persona model",
+    tagline: "Previous persona default",
     tooltip:
-      "Recommended low-cost OpenAI persona model. Good for fast profile generation; classic cheap workhorse. Comparable to Haiku — solid fallback if Anthropic is rate-limited.",
-    recommendedFor: ["personas"],
+      "The previous low-cost persona default. Still works; GPT-6 Luna is cheaper per token.",
+    recommendedFor: [],
     mode: "economy",
     qualityTier: "good",
     costTier: "low",
@@ -309,7 +387,6 @@ export const MODELS: ModelOption[] = [
     supportsJson: true,
     contextWindow: 128_000,
     maxOutputTokens: 16_384,
-    defaultForPersona: true,
   },
   {
     id: "gpt-4o",
@@ -332,10 +409,10 @@ export const MODELS: ModelOption[] = [
     id: "gpt-4.1-mini",
     provider: "openai",
     label: "GPT-4.1 Mini",
-    tagline: "Recommended low-cost response model",
+    tagline: "Previous response default",
     tooltip:
-      "Recommended OpenAI response model. Better response quality while still keeping cost controlled — cheaper than GPT-4o with stronger instruction following. Good default for most SE workflows.",
-    recommendedFor: ["responses"],
+      "The previous response default. Still a solid choice; GPT-6 Luna costs about a quarter as much per token.",
+    recommendedFor: [],
     mode: "economy",
     qualityTier: "good",
     costTier: "low",
@@ -344,7 +421,6 @@ export const MODELS: ModelOption[] = [
     supportsJson: true,
     contextWindow: 1_000_000,
     maxOutputTokens: 32_768,
-    defaultForResponse: true,
   },
   {
     id: "gpt-4.1-nano",

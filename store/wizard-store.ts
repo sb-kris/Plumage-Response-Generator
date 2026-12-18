@@ -1,36 +1,98 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import {
+  parseScreen,
+  screenDef,
+  screenForStep,
+  type ScreenId,
+  type WizardStep,
+} from "@/lib/wizard/screens";
 
-// Wizard step machine.
+// Which Generate screen is open.
 //
-// 1. Select survey       (Phase 2 — survey + question preview)
-// 2. Configure           (Phase 3 — context / themes / personas / etc.)
-// 3. Synthesize personas (Phase 4 — LLM persona synthesis)
-// 4. Generate & push     (Phase 5a/b/c — response generation + preview + push)
-//
-// Step 4 is a single screen with multiple internal states (pre-gen → running
-// → preview → pushing → complete). 5a builds the first three; 5b polishes
-// the preview; 5c adds push + complete.
-export type WizardStep = 1 | 2 | 3 | 4;
+// `screen` is the source of truth (see lib/wizard/screens.ts). `currentStep`
+// is kept in step with it so older readers keep working. The screen is
+// mirrored into the URL by components/shell/useScreenUrlSync and saved to
+// sessionStorage, so the browser Back button and a refresh both return the
+// person to where they were.
+export type { WizardStep } from "@/lib/wizard/screens";
 
 interface WizardStore {
+  screen: ScreenId;
   currentStep: WizardStep;
-  /** Furthest step the user has opened this session. Drives StepNav's
-   *  unlock + "completed" ticks so Configure can't be skipped and a tick
+  /** Highest step number of any screen opened this session. Drives the
+   *  pane's unlock + "done" ticks so Configure can't be skipped and a tick
    *  means "done", not merely "positioned before the current step". */
   furthestStep: WizardStep;
+  setScreen: (screen: ScreenId) => void;
   setStep: (step: WizardStep) => void;
   reset: () => void;
 }
 
-export const useWizardStore = create<WizardStore>((set) => ({
-  currentStep: 1,
-  furthestStep: 1,
-  setStep: (step) =>
-    set((s) => ({
-      currentStep: step,
-      furthestStep: (Math.max(s.furthestStep, step) as WizardStep),
-    })),
-  reset: () => set({ currentStep: 1, furthestStep: 1 }),
-}));
+const undefinedStorage: Storage = {
+  getItem: () => null,
+  setItem: () => undefined,
+  removeItem: () => undefined,
+  clear: () => undefined,
+  key: () => null,
+  length: 0,
+};
+
+export const useWizardStore = create<WizardStore>()(
+  persist(
+    (set, get) => ({
+      screen: "survey",
+      currentStep: 1,
+      furthestStep: 1,
+      setScreen: (screen) =>
+        set((s) => {
+          const step = screenDef(screen).step;
+          return {
+            screen,
+            currentStep: step,
+            furthestStep: Math.max(s.furthestStep, step) as WizardStep,
+          };
+        }),
+      setStep: (step) => get().setScreen(screenForStep(step)),
+      reset: () => set({ screen: "survey", currentStep: 1, furthestStep: 1 }),
+    }),
+    {
+      name: "plumage:wizard:v1",
+      // sessionStorage: survives a refresh, starts clean in a new tab.
+      storage: createJSONStorage(() =>
+        typeof window === "undefined" ? undefinedStorage : window.sessionStorage,
+      ),
+      partialize: (s) => ({
+        screen: s.screen,
+        currentStep: s.currentStep,
+        furthestStep: s.furthestStep,
+      }),
+      version: 1,
+      // A saved screen id may predate the current list (Configure used to
+      // be one screen), so pass it through parseScreen.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<WizardStore>;
+        const screen = parseScreen(p.screen as string | undefined) ?? current.screen;
+        return {
+          ...current,
+          ...p,
+          screen,
+          currentStep: screenDef(screen).step,
+        };
+      },
+    },
+  ),
+);
+
+/** True once the saved screen has been read back from sessionStorage. */
+export function useWizardHydrated() {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(useWizardStore.persist.hasHydrated());
+    return useWizardStore.persist.onFinishHydration(() => setHydrated(true));
+  }, []);
+  return hydrated;
+}

@@ -15,6 +15,7 @@
 // SECURITY: all LLM credentials are passed in as arguments and never
 // logged or persisted.
 
+import type { TokenUsage } from "@/lib/llm/usage";
 import { getProviderConcurrency, type LLMProvider } from "@/lib/llm/models";
 import type { ProfileDraft } from "@/lib/profiles/types";
 import type {
@@ -72,6 +73,8 @@ export interface SynthesizeInput {
     /** OpenRouter only — used as the upstream model when `personaModel`
      *  is the `openrouter:custom` sentinel. */
     customPersonaModelId?: string;
+    /** Receives the token counts of every billed reply in the run. */
+    onUsage?: (usage: TokenUsage) => void;
   };
   /** Pass an AbortSignal to cancel the in-flight run. */
   signal?: AbortSignal;
@@ -294,6 +297,7 @@ async function runBatch(
       systemPrompt: prompt.systemPrompt,
       userPrompt: prompt.userPrompt,
       maxOutputTokens: 8_000,
+      onUsage: credentials.onUsage,
       signal,
     });
 

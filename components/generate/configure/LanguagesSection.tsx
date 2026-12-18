@@ -1,5 +1,6 @@
 "use client";
 
+import { WeightControl, WeightTotal } from "@/components/generate/configure/shared/WeightControl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGenerationStore } from "@/store/generation-store";
 import { getSectionOverride } from "@/lib/profiles/dataset-purposes";
@@ -24,8 +25,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -34,13 +33,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
-  AlertCircle,
   Globe,
   Info,
   Lock,
   Trash2,
   Unlock,
-  Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -143,16 +140,6 @@ export function LanguagesSection() {
     applyDistribution(next);
   }
 
-  function handleNumericInput(code: string, raw: string) {
-    if (raw === "") {
-      handleSliderChange(code, 0);
-      return;
-    }
-    const parsed = parseInt(raw, 10);
-    if (Number.isFinite(parsed)) {
-      handleSliderChange(code, Math.max(0, Math.min(TOTAL, parsed)));
-    }
-  }
 
   function toggleLock(code: string) {
     setLockedCodes((prev) => {
@@ -219,23 +206,6 @@ export function LanguagesSection() {
                   "Split responses across languages. Each persona answers open-text questions in its assigned language, with names, cities, and time zones that fit that language."}
               </CardDescription>
             </div>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAutoBalance}
-                  disabled={onlyEnglish}
-                >
-                  <Wand2 className="h-3.5 w-3.5" />
-                  Auto-balance
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="left">
-                Spread 100% evenly across the languages below. Locked rows stay put.
-              </TooltipContent>
-            </Tooltip>
           </div>
         </CardHeader>
 
@@ -343,40 +313,23 @@ export function LanguagesSection() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <Slider
-                      value={[entry.weight]}
-                      onValueChange={(values) => {
-                        const v = values[0];
-                        if (typeof v === "number") handleSliderChange(entry.code, v);
-                      }}
-                      min={0}
-                      max={100}
-                      step={1}
-                      disabled={onlyEnglish}
-                      aria-label={`${lang.name} percentage`}
-                    />
-                    <div className="flex items-center gap-1">
-                      <Input
-                        type="number"
-                        inputMode="numeric"
-                        value={entry.weight}
-                        onChange={(e) => handleNumericInput(entry.code, e.target.value)}
-                        min={0}
-                        max={100}
-                        disabled={onlyEnglish}
-                        className="h-8 w-16 px-2 text-right tabular-nums"
-                        aria-label={`${lang.name} numeric value`}
-                      />
-                      <span className="text-xs text-muted-foreground">%</span>
-                    </div>
-                  </div>
+                  <WeightControl
+                    value={entry.weight}
+                    onChange={(v) => handleSliderChange(entry.code, v)}
+                    label={lang.name}
+                    unit="%"
+                    disabled={onlyEnglish}
+                  />
 
                   <CountryPreviewChips languageCode={entry.code} />
                 </li>
               );
             })}
           </ul>
+
+          {!onlyEnglish && (
+            <WeightTotal sum={sum} total={TOTAL} onBalance={handleAutoBalance} />
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <AddLanguagePopover
@@ -402,16 +355,6 @@ export function LanguagesSection() {
             </div>
           )}
 
-          {sum !== TOTAL && (
-            <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-2.5 text-xs text-warning">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
-                Languages add up to <strong>{sum}%</strong> and should total 100%.
-                Click Auto-balance or adjust the sliders. You can still save and
-                continue, but personas may get the wrong languages.
-              </span>
-            </div>
-          )}
 
           <div className="rounded-md border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
             Each language places personas in countries where it&apos;s actually

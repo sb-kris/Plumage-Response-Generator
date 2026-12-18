@@ -243,7 +243,15 @@ export interface QuestionDisplay {
   required: boolean;
   position: string;
   description?: string;
-  choices?: Array<{ id?: number; text: string; hasImage: boolean }>;
+  choices?: Array<{
+    id?: number;
+    text: string;
+    hasImage: boolean;
+    /** Set on "Other", "None of the above" and "All of the above". These
+     *  are not ordinary options: SurveySparrow rejects them when they are
+     *  sent as a plain choice id, so Plumage never picks them. */
+    special?: SpecialChoiceKind;
+  }>;
   scalePoints?: Array<{ id: number; text: string }>;
   scale?: { min: number; max: number };
   /**
@@ -313,15 +321,85 @@ function extractChoices(q: Question): QuestionDisplay["choices"] | undefined {
     if (allProxy) return undefined;
   }
 
+  const specialTexts = specialChoiceTexts(q);
   return raw.map((c) => {
     const text = firstNonEmptyString(c.text, c.txt) ?? "";
     const hasImage = Boolean(c.img || c.image);
+    const special = specialChoiceKind(c as Record<string, unknown>, text, specialTexts);
     return {
       id: c.id,
       text: text || (hasImage ? "(image-only)" : `Option ${c.id ?? "?"}`),
       hasImage,
+      ...(special ? { special } : {}),
     };
   });
+}
+
+export type SpecialChoiceKind = "other" | "none" | "all";
+
+/** The question-level settings SurveySparrow uses for its special options,
+ *  wherever this workspace returns them (top level, properties, or
+ *  properties.data). Maps the option's own label to its kind. */
+function specialChoiceTexts(q: Question): Map<string, SpecialChoiceKind> {
+  const out = new Map<string, SpecialChoiceKind>();
+  const sources: Array<Record<string, unknown>> = [
+    q as unknown as Record<string, unknown>,
+    (q.properties ?? {}) as Record<string, unknown>,
+    ((q.properties?.data ?? {}) as Record<string, unknown>),
+  ];
+  const pairs: Array<[string, string, SpecialChoiceKind]> = [
+    ["other", "other_text", "other"],
+    ["none_of_the_above", "none_of_the_above_text", "none"],
+    ["all_of_the_above", "all_of_the_above_text", "all"],
+  ];
+  for (const src of sources) {
+    for (const [flag, textKey, kind] of pairs) {
+      if (src[flag] !== true) continue;
+      const t = src[textKey];
+      const label =
+        typeof t === "string"
+          ? t
+          : t && typeof t === "object" && typeof (t as { text?: unknown }).text === "string"
+            ? ((t as { text: string }).text)
+            : "";
+      if (label.trim()) out.set(stripHtml(label).trim().toLowerCase(), kind);
+    }
+  }
+  return out;
+}
+
+function specialChoiceKind(
+  c: Record<string, unknown>,
+  text: string,
+  specialTexts: Map<string, SpecialChoiceKind>,
+): SpecialChoiceKind | undefined {
+  // Flags on the choice itself, under the names SurveySparrow workspaces use.
+  if (c.other === true || c.is_other === true || c.isOther === true) return "other";
+  if (c.none_of_the_above === true || c.is_none_of_the_above === true) return "none";
+  if (c.all_of_the_above === true || c.is_all_of_the_above === true) return "all";
+  const kind = typeof c.type === "string" ? c.type : typeof c.choice_type === "string" ? c.choice_type : "";
+  if (/^other/i.test(kind)) return "other";
+  if (/none/i.test(kind)) return "none";
+  if (/^all/i.test(kind)) return "all";
+  return specialTexts.get(text.trim().toLowerCase());
+}
+
+/**
+ * How many options a choice question accepts. Single-select types are
+ * always exactly one; MultiChoice follows the survey's own limit
+ * (properties.data: EXACT / RANGE), defaulting to "at least one".
+ */
+export function extractChoiceLimits(q: Question): { min: number; max: number } {
+  const d = (q.properties?.data ?? {}) as Record<string, unknown>;
+  if (d.type === "EXACT" && typeof d.exactChoices === "number" && d.exactChoices > 0) {
+    return { min: d.exactChoices, max: d.exactChoices };
+  }
+  if (d.type === "RANGE") {
+    const min = typeof d.minLimit === "number" && d.minLimit > 0 ? d.minLimit : 1;
+    const max = typeof d.maxLimit === "number" && d.maxLimit >= min ? d.maxLimit : Infinity;
+    return { min, max };
+  }
+  return { min: 1, max: Infinity };
 }
 
 function extractScalePoints(q: Question): QuestionDisplay["scalePoints"] | undefined {

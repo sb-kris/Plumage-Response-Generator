@@ -15,6 +15,7 @@
 import type { GeneratedResponse, AnswerValue } from "@/lib/generation/response-types";
 import type { Persona } from "@/lib/generation/persona-types";
 import type { Question } from "@/lib/surveysparrow/types";
+import { extractChoiceLimits, extractQuestionDisplay } from "@/lib/surveysparrow/types";
 import { computeShownQuestions } from "@/lib/surveysparrow/display-logic";
 
 // Safety-net denylist — variable names we always strip from the response
@@ -29,7 +30,7 @@ import { computeShownQuestions } from "@/lib/surveysparrow/display-logic";
 // would have overridden our value anyway — so dropping it from the
 // payload is a no-op for correctness and a fix for cases where SS would
 // otherwise reject the response.
-const PERSONA_BINDING_NAME_FALLBACKS: ReadonlySet<string> = new Set([
+export const PERSONA_BINDING_NAME_FALLBACKS: ReadonlySet<string> = new Set([
   "first_name",
   "last_name",
   "full_name",
@@ -102,6 +103,12 @@ export interface PushOptions {
    * sub-rows whose qid IS the row id, not the parent.
    */
   questionParents?: Map<number, number>;
+  /**
+   * Options SurveySparrow has already refused for a question in this
+   * session (question id → choice ids), read from its own error messages.
+   * The builder swaps them for another option so a retry can succeed.
+   */
+  blockedChoices?: Map<number, Set<number>>;
   /**
    * Full question list for the survey, used to evaluate display_logic /
    * jump_logic at push time. When supplied, each persona's answer set is
@@ -223,8 +230,21 @@ export function buildSSBatchPayload(
 function buildBatchItem(
   response: GeneratedResponse,
   persona: Persona,
-  options?: PushOptions,
+  callerOptions?: PushOptions,
 ): SSBatchResponseItem {
+  // An option SurveySparrow refused is swapped only on the response it was
+  // refused for. The message can't say why it was refused (the option
+  // itself, or too few picks), so it is never applied to other personas.
+  const refused = parseRejectedChoice(response.errorMessage);
+  const options: PushOptions | undefined = refused
+    ? {
+        ...callerOptions,
+        blockedChoices: new Map([[refused.questionId, new Set([refused.choiceId])]]),
+      }
+    : callerOptions;
+  // Repair choice answers first, so display logic below is worked out from
+  // the answers that are actually sent.
+  const sentAnswers = repairChoiceAnswers(response.answers, persona, options);
   const answers: SSAnswerEntry[] = [];
   const parentMap = options?.questionParents;
   const scalesMap = options?.questionScales;
@@ -257,7 +277,7 @@ function buildBatchItem(
   let shownSet: Set<number> | null = null;
   if (options?.questions && options.questions.length > 0) {
     const answersByQid = new Map<number, AnswerValue>();
-    for (const [qidStr, answer] of Object.entries(response.answers)) {
+    for (const [qidStr, answer] of Object.entries(sentAnswers)) {
       const qid = parseInt(qidStr, 10);
       if (Number.isFinite(qid)) answersByQid.set(qid, answer);
     }
@@ -270,7 +290,7 @@ function buildBatchItem(
   let kept = 0;
   let dropped = 0;
 
-  for (const [qidStr, answer] of Object.entries(response.answers)) {
+  for (const [qidStr, answer] of Object.entries(sentAnswers)) {
     const qid = parseInt(qidStr, 10);
     if (!Number.isFinite(qid)) continue;
     // If we have a shown-set, skip questions that aren't in it. Questions
@@ -282,7 +302,7 @@ function buildBatchItem(
       continue;
     }
     kept++;
-    for (const entry of convertAnswer(qid, answer, persona)) {
+    for (const entry of convertAnswer(qid, answer, persona, options)) {
       // For top-level questions that are themselves children of a parent
       // (NPSFeedback → NPSScore is the canonical case), populate the
       // entry's `parent_question_id` from the question metadata. Matrix /
@@ -433,7 +453,105 @@ function buildBatchItem(
 // Answer conversion
 // ---------------------------------------------------------------------------
 
-function convertAnswer(qid: number, answer: AnswerValue, persona: Persona): SSAnswerEntry[] {
+/**
+ * Reads the question id and the single rejected option out of
+ * SurveySparrow's "Invalid value passed … Question Id: N … Value passed: [M]"
+ * message. Returns null for any other message, or when several options were
+ * passed (then the rejected one can't be told apart).
+ */
+export function parseRejectedChoice(
+  message: string | undefined,
+): { questionId: number; choiceId: number } | null {
+  if (!message) return null;
+  const m = /Question Id:\s*(\d+)[^[]*?Value passed:\s*\[\s*(\d+)\s*\]/i.exec(message);
+  if (!m) return null;
+  return { questionId: Number(m[1]), choiceId: Number(m[2]) };
+}
+
+/** Small stable hash so the same persona always gets the same swap. */
+function seedOf(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Makes a choice answer one SurveySparrow will accept: drops "Other" /
+ * "None of the above" / "All of the above" and options it has refused, then
+ * tops up or trims to the question's selection limit. With no question on
+ * hand the ids pass through untouched.
+ */
+function repairChoiceIds(
+  qid: number,
+  ids: number[],
+  persona: Persona,
+  options: PushOptions | undefined,
+  single: boolean,
+): number[] {
+  const question = options?.questions?.find((q) => q.id === qid);
+  if (!question) return ids;
+  const blocked = options?.blockedChoices?.get(qid);
+  const usable = (extractQuestionDisplay(question).choices ?? [])
+    .filter((c) => typeof c.id === "number" && !c.special && !blocked?.has(c.id))
+    .map((c) => c.id as number);
+  if (usable.length === 0) return ids;
+  const usableSet = new Set(usable);
+  const limits = single ? { min: 1, max: 1 } : extractChoiceLimits(question);
+  const kept = [...new Set(ids)].filter((id) => usableSet.has(id)).slice(0, limits.max);
+  const spare = usable.filter((id) => !kept.includes(id));
+  let seed = seedOf(`${persona.id}:${qid}`);
+  while (kept.length < limits.min && spare.length > 0) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    kept.push(spare.splice(seed % spare.length, 1)[0]!);
+  }
+  return kept;
+}
+
+/** The response's answers with every choice answer repaired (see above). */
+function repairChoiceAnswers(
+  answers: GeneratedResponse["answers"],
+  persona: Persona,
+  options: PushOptions | undefined,
+): GeneratedResponse["answers"] {
+  const out: GeneratedResponse["answers"] = {};
+  for (const [qidStr, answer] of Object.entries(answers)) {
+    const qid = parseInt(qidStr, 10);
+    const labelOf = (id: number, fallback: string) => {
+      const q = options?.questions?.find((x) => x.id === qid);
+      const c = q ? extractQuestionDisplay(q).choices?.find((x) => x.id === id) : undefined;
+      return c?.text ?? fallback;
+    };
+    if (answer.type === "single_choice" || answer.type === "dropdown") {
+      const [id] = repairChoiceIds(qid, [answer.choiceId], persona, options, true);
+      out[qidStr] =
+        id === undefined || id === answer.choiceId
+          ? answer
+          : { ...answer, choiceId: id, choiceLabel: labelOf(id, answer.choiceLabel) };
+    } else if (answer.type === "multi_choice") {
+      const ids = repairChoiceIds(qid, answer.choices.map((c) => c.id), persona, options, false);
+      out[qidStr] = {
+        ...answer,
+        choices: ids.map((id) => ({
+          id,
+          label: answer.choices.find((c) => c.id === id)?.label ?? labelOf(id, ""),
+        })),
+      };
+    } else {
+      out[qidStr] = answer;
+    }
+  }
+  return out;
+}
+
+function convertAnswer(
+  qid: number,
+  answer: AnswerValue,
+  persona: Persona,
+  options?: PushOptions,
+): SSAnswerEntry[] {
   switch (answer.type) {
     // ---- Free-text / scalars ----
     case "text":
@@ -486,10 +604,17 @@ function convertAnswer(qid: number, answer: AnswerValue, persona: Persona): SSAn
     // ---- Choice questions — SS always expects an array ----
     case "single_choice":
     case "dropdown":
-      return [{ question_id: qid, answer: [answer.choiceId] }];
+      return [
+        { question_id: qid, answer: repairChoiceIds(qid, [answer.choiceId], persona, options, true) },
+      ];
 
     case "multi_choice":
-      return [{ question_id: qid, answer: answer.choices.map((c) => c.id) }];
+      return [
+        {
+          question_id: qid,
+          answer: repairChoiceIds(qid, answer.choices.map((c) => c.id), persona, options, false),
+        },
+      ];
 
     case "ranking":
       return [{ question_id: qid, answer: answer.orderedChoiceIds }];

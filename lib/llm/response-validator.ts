@@ -29,6 +29,7 @@ import type {
 import type { Persona, SentimentArchetype } from "@/lib/generation/persona-types";
 import type { Question } from "@/lib/surveysparrow/types";
 import {
+  extractChoiceLimits,
   extractQuestionColumns,
   extractQuestionDisplay,
   extractQuestionRows,
@@ -478,7 +479,7 @@ function validateOne(input: ValidateOneInput): ValidateOneResult {
     case "dropdown":
       return validateSingleChoice(value, display, expectedType);
     case "multi_choice":
-      return validateMultiChoice(value, display);
+      return validateMultiChoice(value, display, extractChoiceLimits(question));
 
     case "ranking":
       return validateRanking(value, display);
@@ -727,6 +728,7 @@ function validateSingleChoice(
 function validateMultiChoice(
   value: unknown,
   display: ReturnType<typeof extractQuestionDisplay>,
+  limits: { min: number; max: number },
 ): ValidateOneResult {
   const choices = display.choices ?? [];
   if (choices.length === 0) {
@@ -754,7 +756,24 @@ function validateMultiChoice(
       };
     }
     if (out.some((x) => x.id === found.id)) continue; // dedupe silently
+    // "Other" / "None of the above" / "All of the above" can't be pushed as
+    // a plain choice, so a pick of one is dropped and made up for below.
+    if (found.special) continue;
     out.push({ id: found.id, label: found.text });
+  }
+  // Hold the survey's own selection limit ("pick exactly 3", "pick 2 to 4").
+  // The model is told the limit but cheaper models don't always keep to it,
+  // and SurveySparrow rejects the whole response when they don't.
+  if (out.length > limits.max) out.length = limits.max;
+  const spare = choices.filter(
+    (c) => typeof c.id === "number" && !c.special && !out.some((x) => x.id === c.id),
+  );
+  while (out.length < limits.min && spare.length > 0) {
+    const pick = spare.splice(Math.floor(Math.random() * spare.length), 1)[0]!;
+    out.push({ id: pick.id as number, label: pick.text });
+  }
+  if (out.length === 0) {
+    return { error: { field: "value", message: "No selectable option was chosen." } };
   }
   return { answer: { type: "multi_choice", choices: out } };
 }

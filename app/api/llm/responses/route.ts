@@ -15,6 +15,7 @@
 // SECURITY: API keys are taken from the request body (not env), never
 // logged, and are scoped to this request only.
 
+import { addUsage, ZERO_USAGE, type TokenUsage } from "@/lib/llm/usage";
 import { type NextRequest } from "next/server";
 import {
   generateResponses,
@@ -66,6 +67,13 @@ export async function POST(req: NextRequest) {
   const error = validateRequest(body);
   if (error) return jsonError(400, error);
 
+  // Real token counts, added up across every billed reply in this request
+  // and sent along with each event so the client can show the actual cost.
+  let usage: TokenUsage = ZERO_USAGE;
+  const onUsage = (u: TokenUsage) => {
+    usage = addUsage(usage, u);
+  };
+
   // Narrowed by `validateRequest`.
   const personas = body.personas!;
   const questions = body.questions!;
@@ -81,10 +89,10 @@ export async function POST(req: NextRequest) {
     personas,
     questions,
     surveyContext,
-    credentials: { provider, apiKey, responseModel, customResponseModelId },
+    credentials: { provider, apiKey, responseModel, customResponseModelId, onUsage },
     signal,
   };
-  const stream = createSSEStream(generateResponses(input), signal);
+  const stream = createSSEStream(generateResponses(input), signal, () => usage);
 
   return new Response(stream, {
     headers: {
@@ -160,6 +168,7 @@ function validateRequest(body: RequestBody): string | null {
 function createSSEStream(
   generator: AsyncGenerator<GenerateResponsesEvent, void, void>,
   signal: AbortSignal,
+  getUsage: () => TokenUsage,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   let consumerGone = signal.aborted;
@@ -197,7 +206,11 @@ function createSSEStream(
           // the personas route convention).
           const eventType =
             event.type === "persona_warning" ? "warning" : event.type;
-          const payload = JSON.stringify(event);
+          const payload = JSON.stringify(
+            event.type === "progress" || event.type === "complete"
+              ? { ...event, usage: getUsage() }
+              : event,
+          );
           if (
             !safeEnqueue(
               encoder.encode(`event: ${eventType}\ndata: ${payload}\n\n`),

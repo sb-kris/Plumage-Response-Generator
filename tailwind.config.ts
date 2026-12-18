@@ -15,12 +15,13 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        // Twigs type: DM Sans for UI + headings, Roboto Mono for data/labels.
+        // Inter for UI, Bricolage Grotesque for headings, Roboto Mono for data.
+        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
         sans: ["var(--font-sans)", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       boxShadow: {
-        // Twigs elevation, per theme (dark redefines them; see globals.css).
+        // Elevation, per theme (dark redefines them; see globals.css).
         sm: "var(--shadow-sm)",
         md: "var(--shadow-md)",
         lg: "var(--shadow-lg)",
@@ -60,6 +61,15 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        brand: "hsl(var(--brand))",
+        sidebar: {
+          DEFAULT: "hsl(var(--sidebar))",
+          foreground: "hsl(var(--sidebar-foreground))",
+          muted: "hsl(var(--sidebar-muted))",
+          border: "hsl(var(--sidebar-border))",
+          active: "hsl(var(--sidebar-active))",
+          "active-foreground": "hsl(var(--sidebar-active-foreground))",
+        },
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
@@ -70,9 +80,10 @@ const config: Config = {
         },
       },
       borderRadius: {
+        // 16px cards, 10px inputs, 6px small chips.
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "0.625rem",
+        sm: "0.375rem",
       },
       keyframes: {
         "accordion-down": {

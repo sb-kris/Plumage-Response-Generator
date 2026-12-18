@@ -1,5 +1,6 @@
 "use client";
 
+import { WeightControl, WeightTotal } from "@/components/generate/configure/shared/WeightControl";
 import { useMemo, useState } from "react";
 import { useGenerationStore } from "@/store/generation-store";
 import { getSectionOverride } from "@/lib/profiles/dataset-purposes";
@@ -26,11 +27,9 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
-  AlertCircle,
   MonitorSmartphone,
   Info,
   Tag,
-  Wand2,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -319,54 +318,25 @@ function WeightedOptionsField({
   onAutoBalance,
 }: WeightedOptionsFieldProps) {
   const sum = optionSum(options);
-  const sumOk = sum === 100;
 
   return (
     <div className="space-y-2">
-      <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-2 lg:grid-cols-2">
         {options.map((o) => (
-          <div key={o.value} className="flex items-center gap-2">
-            <span className="w-20 text-sm">{o.value}</span>
-            <div className="flex items-center gap-1">
-              <Input
-                type="number"
-                inputMode="numeric"
-                value={o.weight}
-                onChange={(e) => onWeightChange(o.value, e.target.value)}
-                min={0}
-                max={100}
-                className="h-7 w-16 px-2 text-right tabular-nums text-xs"
-                aria-label={`${o.value} weight`}
-              />
-              <span className="w-3 text-xs text-muted-foreground">%</span>
-            </div>
+          <div key={o.value} className="flex items-center gap-3">
+            <span className="w-20 shrink-0 truncate text-sm">{o.value}</span>
+            <WeightControl
+              className="flex-1"
+              value={o.weight}
+              onChange={(v) => onWeightChange(o.value, String(v))}
+              label={o.value}
+              unit="%"
+              compact
+            />
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-between">
-        {!sumOk && (
-          <span className="flex items-center gap-1 text-[11px] text-warning">
-            <AlertCircle className="h-3 w-3" />
-            Total is {sum}%. It should be 100%.
-          </span>
-        )}
-        {sumOk && <span />}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 gap-1 px-2 text-[11px]"
-              onClick={onAutoBalance}
-            >
-              <Wand2 className="h-3 w-3" />
-              Auto-balance
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="left">Split 100% evenly across options.</TooltipContent>
-        </Tooltip>
-      </div>
+      <WeightTotal sum={sum} onBalance={onAutoBalance} />
     </div>
   );
 }

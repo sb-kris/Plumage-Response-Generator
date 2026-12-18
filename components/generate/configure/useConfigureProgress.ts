@@ -11,6 +11,9 @@ export interface EssentialStatus {
   done: boolean;
   /** Short instruction shown while the item isn't done. */
   todo: string;
+  /** False for a step that gets a tick but isn't counted as "left to do":
+   *  a survey with nothing to segment by needs no variables. */
+  counted?: boolean;
 }
 
 /**
@@ -23,6 +26,7 @@ export function useConfigureProgress() {
   const themeCount = useGenerationStore((s) => s.draft.themes.length);
   const dist = useGenerationStore((s) => s.draft.personaDistribution);
   const responseCount = useGenerationStore((s) => s.draft.timeRange.responseCount);
+  const variableCount = useGenerationStore((s) => s.draft.customVariables.length);
 
   const distSum = dist.promoter + dist.passive + dist.detractor;
   const essentials: EssentialStatus[] = [
@@ -48,13 +52,21 @@ export function useConfigureProgress() {
       todo: "Make the persona mix add up to 100%",
     },
     {
+      id: "variables",
+      label: "Custom variables",
+      done: variableCount > 0,
+      todo: "Add the variables your reports segment by",
+      counted: false,
+    },
+    {
       id: "timing",
       label: "Responses and timing",
       done: responseCount > 0,
       todo: "Choose how many responses to create",
     },
   ];
-  const doneCount = essentials.filter((e) => e.done).length;
-  const nextTodo = essentials.find((e) => !e.done) ?? null;
-  return { essentials, doneCount, total: essentials.length, nextTodo, responseCount };
+  const counted = essentials.filter((e) => e.counted !== false);
+  const doneCount = counted.filter((e) => e.done).length;
+  const nextTodo = counted.find((e) => !e.done) ?? null;
+  return { essentials, doneCount, total: counted.length, nextTodo, responseCount };
 }

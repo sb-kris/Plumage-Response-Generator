@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import type { PushResponsesHookState } from "./usePushResponses";
 import { DebugPanel } from "./DebugPanel";
+import { PushFailures } from "./PushFailures";
 import { PushConfirmDialog } from "./PushConfirmDialog";
 import { RotatingLoadingMessage } from "@/components/ui/RotatingLoadingMessage";
 import { PUSH_MESSAGES } from "@/lib/copy/loading-messages";
@@ -203,7 +204,7 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
     isComplete && pushProgress.failed === 0 && !wasCancelled && pushedCount > 0;
 
   return (
-    <Card className={isSuccessComplete ? "card-organic-static" : undefined}>
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
           {isRunning ? (
@@ -301,30 +302,7 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
         </div>
 
         {/* Failed response list (shown after completion) */}
-        {isComplete && failedResponses.length > 0 && (
-          <Alert variant="warning">
-            <ShieldAlert className="h-4 w-4" />
-            <AlertTitle>
-              {failedResponses.length} response{failedResponses.length === 1 ? "" : "s"} failed to push
-            </AlertTitle>
-            <AlertDescription className="space-y-1">
-              {failedResponses.slice(0, 5).map((r) => (
-                <div key={r.id} className="flex items-start gap-1.5 text-xs">
-                  <XCircle className="mt-0.5 h-3 w-3 shrink-0 text-destructive" />
-                  <span>
-                    <span className="font-medium">{r.personaName}</span>
-                    {r.errorMessage ? `: ${r.errorMessage}` : ""}
-                  </span>
-                </div>
-              ))}
-              {failedResponses.length > 5 && (
-                <p className="text-[10px] text-muted-foreground">
-                  +{failedResponses.length - 5} more
-                </p>
-              )}
-            </AlertDescription>
-          </Alert>
-        )}
+        {isComplete && <PushFailures failed={failedResponses} />}
 
         {/* Success banner */}
         {isSuccessComplete && (

@@ -1,5 +1,7 @@
 "use client";
 
+import { useUsageStore } from "@/store/usage-store";
+import { addUsage, ZERO_USAGE, type TokenUsage } from "@/lib/llm/usage";
 import { useCallback, useEffect, useRef } from "react";
 import { useSetupStore } from "@/store/setup-store";
 import { useSurveyStore } from "@/store/survey-store";
@@ -97,6 +99,10 @@ export function useSynthesize(): SynthesizeHookState {
 
     const totalBatches = Math.ceil(responseCount / 10); // must match BATCH_SIZE in persona-synthesizer.ts
     startRun(totalBatches, responseCount, estimatedSeconds, selectedSurveyId);
+    // New personas: the cost shown starts again from zero.
+    useUsageStore.getState().setUsage("personas", null);
+    useUsageStore.getState().setUsage("responses", null);
+    const usageModelId = setupLLM.personaModel;
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -120,6 +126,12 @@ export function useSynthesize(): SynthesizeHookState {
       },
       signal: ctrl.signal,
       onEvent: (event) => {
+        const used = (event as { usage?: TokenUsage }).usage;
+        if (used) {
+          useUsageStore
+            .getState()
+            .setUsage("personas", { ...addUsage(ZERO_USAGE, used), modelId: usageModelId });
+        }
         switch (event.type) {
           case "progress":
             reportProgress({
@@ -220,6 +232,10 @@ function computeReasonNotReady(input: {
 // Per-request output tokens/second for a single LLM call (not aggregate
 // throughput — output is sequential within a request).
 const PERSONA_CALL_TPS: Record<string, number> = {
+  "claude-haiku-5-5": 80,
+  "claude-sonnet-5-5": 35,
+  "gpt-6-luna": 80,
+  "gpt-6.1-terra": 45,
   "claude-haiku-4-5-20251001": 80,
   "claude-sonnet-4-6": 35,
   "claude-opus-4-7": 15,

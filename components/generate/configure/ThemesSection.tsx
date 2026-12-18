@@ -1,5 +1,6 @@
 "use client";
 
+import { WeightControl, sharesOf } from "@/components/generate/configure/shared/WeightControl";
 import { useMemo, useState } from "react";
 import { useGenerationStore } from "@/store/generation-store";
 import { useSurveyStore } from "@/store/survey-store";
@@ -22,7 +23,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { Plus, Trash2, Lightbulb, Tags, X, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ function makeThemeId(): string {
 
 export function ThemesSection() {
   const themes = useGenerationStore((s) => s.draft.themes);
+  const themeShares = sharesOf(themes.map((t) => t.weight));
   const setDraft = useGenerationStore((s) => s.setDraft);
   const datasetPurpose = useGenerationStore((s) => s.draft.datasetPurpose);
   const selectedSurveyId = useSurveyStore((s) => s.selectedSurveyId);
@@ -237,10 +238,15 @@ export function ThemesSection() {
             />
           ) : (
             <ul className="space-y-2">
-              {themes.map((theme) => (
+              <li className="flex justify-end gap-3 px-3 text-[11px] uppercase tracking-wide text-muted-foreground">
+                <span>Weight</span>
+                <span className="mr-12 w-12 text-right">Share</span>
+              </li>
+              {themes.map((theme, i) => (
                 <ThemeRow
                   key={theme.id}
                   theme={theme}
+                  share={themeShares[i] ?? 0}
                   onUpdate={(partial) => updateTheme(theme.id, partial)}
                   onRemove={() => removeTheme(theme.id)}
                 />
@@ -259,11 +265,13 @@ export function ThemesSection() {
 
 interface ThemeRowProps {
   theme: ThemeConfig;
+  /** This theme's share of all the weights, 0 to 100. */
+  share: number;
   onUpdate: (partial: Partial<ThemeConfig>) => void;
   onRemove: () => void;
 }
 
-function ThemeRow({ theme, onUpdate, onRemove }: ThemeRowProps) {
+function ThemeRow({ theme, share, onUpdate, onRemove }: ThemeRowProps) {
   const [editing, setEditing] = useState(false);
   const [labelDraft, setLabelDraft] = useState(theme.label);
 
@@ -278,19 +286,6 @@ function ThemeRow({ theme, onUpdate, onRemove }: ThemeRowProps) {
     setEditing(false);
   }
 
-  function handleWeightChange(values: number[]) {
-    const v = values[0];
-    if (typeof v === "number") onUpdate({ weight: clampInt(v, 0, 100) });
-  }
-
-  function handleNumericInput(e: React.ChangeEvent<HTMLInputElement>) {
-    const raw = parseInt(e.target.value, 10);
-    if (Number.isFinite(raw)) {
-      onUpdate({ weight: clampInt(raw, 0, 100) });
-    } else if (e.target.value === "") {
-      onUpdate({ weight: 0 });
-    }
-  }
 
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-md border bg-background p-3 sm:flex-nowrap">
@@ -324,25 +319,13 @@ function ThemeRow({ theme, onUpdate, onRemove }: ThemeRowProps) {
         )}
       </div>
 
-      <div className="flex flex-[3] items-center gap-3 min-w-[200px]">
-        <Slider
-          value={[theme.weight]}
-          onValueChange={handleWeightChange}
-          min={0}
-          max={100}
-          step={1}
-          aria-label={`Weight for theme: ${theme.label}`}
-        />
-        <Input
-          type="number"
-          inputMode="numeric"
-          value={theme.weight}
-          onChange={handleNumericInput}
-          min={0}
-          max={100}
-          className="h-8 w-16 px-2 text-right tabular-nums"
-        />
-      </div>
+      <WeightControl
+        className="min-w-[220px] flex-[3]"
+        value={theme.weight}
+        onChange={(weight) => onUpdate({ weight })}
+        label={`Theme ${theme.label}`}
+        share={share}
+      />
 
       <Button
         variant="ghost"
@@ -376,6 +359,3 @@ function EmptyThemesState({
   );
 }
 
-function clampInt(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, Math.round(value)));
-}

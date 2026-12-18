@@ -3,145 +3,125 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   PLUMAGE TOKENS: Twigs (SurveySparrow's design system), mapped onto the
-   shadcn variable names so every existing component re-skins without edits.
-   Source: the Twigs Design System artifact (surveysparrow/twigs) tokens.css.
+   PLUMAGE TOKENS: the FintechX look, mapped onto the shadcn variable names so
+   existing components re-skin without edits.
+   Spec: docs/superpowers/specs/2026-12-17-plumage-redesign-design.md
 
-   ONE light palette and ONE dark palette. The graphite / cobalt / indigo
-   colour themes were retired with this migration.
-
-   Each variable is a ROLE, not a colour. The dark palette gives every role
-   its own value (it is NOT an inversion of light), following the
-   Commercial-Document-Generator approach: neutral charcoal surfaces, one
-   interaction accent, separate tokens for structural lines vs control edges,
-   and every text role re-earning its contrast on every surface it lands on.
-   All ratios in the comments below were measured, not estimated.
+   ONE light palette and ONE dark palette. Each variable is a ROLE, not a
+   colour; dark gives every role its own value (it is not an inversion).
+   All ratios in the comments were measured, not estimated.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @layer base {
   :root {
     /* ── Surfaces ── */
-    /* Twigs neutral-50: the app ground. Cards sit on it in white. */
-    --background: 0 0% 97.3%; /* #f8f8f8 */
-    /* Twigs neutral-900 body ink. */
-    --foreground: 0 0% 6.7%; /* #111111 */
-    --card: 0 0% 100%; /* #ffffff */
-    --card-foreground: 0 0% 6.7%; /* #111111 */
-    --popover: 0 0% 100%; /* #ffffff */
-    --popover-foreground: 0 0% 6.7%; /* #111111 */
-    /* Twigs neutral-100: wells, chips, progress tracks. */
-    --muted: 0 0% 94.5%; /* #f1f1f1 */
-    /* Twigs secondary-600. One step darker than Twigs' slate-500 so helper
-       text clears AA on every surface it lands on: bg 6.7, card 7.1, muted 6.3, accent tint 6.3. */
-    --muted-foreground: 218 16.1% 36.5%; /* #4e596c */
+    --background: 0 0% 100%; /* #ffffff page */
+    --foreground: 0 0% 11.4%; /* #1d1d1d Jet Black: 16.9 on page, 14.8 on card */
+    /* Light Gray Blue: cards are FILLED, no border. */
+    --card: 205.7 24.1% 94.3%; /* #edf1f4 */
+    --card-foreground: 0 0% 11.4%;
+    /* Menus, dialogs, sheets float in white with a hairline + shadow. */
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 11.4%;
+    /* Wells, chips and tracks inside a card. */
+    --muted: 210 28.6% 91.8%; /* #e4eaf0 */
+    /* Slate Gray: 7.3 on page, 6.4 on card, 6.0 on muted, 6.5 on accent. */
+    --muted-foreground: 203.3 10.5% 33.7%; /* #4d585f */
 
     /* ── Lines ── */
-    /* Structural hairline (Twigs neutral-200). */
-    --border: 0 0% 88.6%; /* #e2e2e2 */
-    /* Edge of an INTERACTIVE control (inputs, selects, outline buttons), a
-       different job from --border: WCAG 1.4.11 wants 3:1, and this is 3.8 on
-       card / 3.5 on bg. Twigs secondary-400, the slate its outlines use. */
-    --input: 215 15.1% 53.3%; /* #76859a */
+    --border: 210 30.8% 89.8%; /* #dde5ed Mist Blue hairline */
+    /* Edge of an interactive control (WCAG 1.4.11, 3:1): 3.6 on page, 3.2 on card. */
+    --input: 208.8 10.5% 53.1%; /* #7b8894 */
 
-    /* ── Interaction: one accent (Twigs teal) ── */
-    /* Twigs primary-500 (#00828d) nudged one lightness point darker so teal
-       TEXT also clears AA on the grey page ground (4.6; was 4.3). Visually the
-       same teal. White label 4.9:1. */
-    --primary: 184.9 100% 26.7%; /* #007d88 */
-    --primary-foreground: 0 0% 100%; /* #ffffff */
-    /* Hover darkens, never lightens: primary-600, white label 6.26:1. */
-    --primary-hover: 184.7 100% 22.7%; /* #006b74 */
-    /* Twigs 'default' solid: 8% slate wash. */
-    --secondary: 210 14.3% 94.5%; /* #eff1f3 */
-    --secondary-foreground: 218 16.1% 36.5%; /* #4e596c */
-    /* Hover / selected surface: Twigs primary-50 tint. */
-    --accent: 183.8 47.1% 93.3%; /* #e6f5f6 */
-    /* Ink on that tint: primary-700, 7.6:1. */
-    --accent-foreground: 184.6 100% 18%; /* #00555c */
-    /* Focus ring: primary-400. Twigs' own primary-200 halo is 1.8:1, too faint
-       for a focus indicator, so one step stronger keeps 3:1 (3.1 on bg, 3.3 on card). */
-    --ring: 185 56.6% 41.6%; /* #2e9ca6 */
+    /* ── Interaction ── */
+    /* Vivid Indigo, nudged from #406ae4 to #3760d8 so link text also clears
+       AA on the card fill (4.8; the original was 4.2). White label 5.5. */
+    --primary: 224.7 67.4% 53.1%; /* #3760d8 */
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 225.7 58.1% 45%; /* darker on hover, white label 7+ */
+    --secondary: 210 30.8% 89.8%; /* #dde5ed */
+    --secondary-foreground: 0 0% 11.4%;
+    /* Frost: hover / selected tint. */
+    --accent: 200.7 100% 94.3%; /* #e2f5ff */
+    --accent-foreground: 222.5 68.8% 39%; /* #1f47a8, 7.4 on the tint */
+    /* Primary Blue. DECORATIVE ONLY (icon circles, step numbers, focus ring):
+       3.7 on page, 3.2 on card. Never text, never under a white label. */
+    --brand: 217.2 91.2% 59.8%; /* #3b82f6 */
+    --ring: 217.2 91.2% 59.8%;
 
     /* ── Severity: always beside a glyph or a word ── */
-    /* Twigs negative-900. Error text on white and on its own 10-15% tint
-       both clear 4.5 (the 500 shade was 3.3, 800 was 4.1 on tint). */
-    --destructive: 10.8 69.8% 39%; /* #a9371e */
-    --destructive-foreground: 0 0% 100%; /* #ffffff */
-    /* Twigs positive-900: 5.0 on own tint, 6.5 as a fill under white. */
-    --success: 95.1 57.9% 26.1%; /* #3c691c */
-    --success-foreground: 0 0% 100%; /* #ffffff */
-    /* Success on an inverted (foreground-coloured) surface, e.g. the Setup
-       ready bar: the dark-mode shade, 11.6 on #111111. */
-    --success-inverse: 98.8 41.9% 69.6%; /* #a8d291 */
-    /* Twigs warning-900: 5.3 on own tint, 7.0 as a fill under white. */
-    --warning: 37.7 77.8% 26.5%; /* #78510f */
-    --warning-foreground: 0 0% 100%; /* #ffffff */
+    --destructive: 4.2 76.5% 40%; /* #b42318: 6.6 page, 5.8 card */
+    --destructive-foreground: 0 0% 100%;
+    --success: 160 83.5% 26.1%; /* #0b7a55: 5.3 page, 4.7 card */
+    --success-foreground: 0 0% 100%;
+    --success-inverse: 156.7 56.9% 60%; /* #5fd3a6 on dark surfaces */
+    --warning: 39.1 100% 27.1%; /* #8a5a00: 5.9 page, 5.2 card */
+    --warning-foreground: 0 0% 100%;
 
-    /* ── Shape, depth, type ── */
-    --radius: 0.5rem; /* Twigs radius-lg: 8px default corner */
-    --shadow-sm: 0 5px 15px rgba(0, 0, 0, 0.04); /* Twigs shadow-sm */
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06);
-    --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.08);
+    /* ── Left pane: dark in BOTH themes ── */
+    --sidebar: 0 0% 11.4%; /* #1d1d1d */
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-muted: 0 0% 73%; /* #bbbbbb, 8.7 on the pane */
+    --sidebar-border: 0 0% 100% / 0.1;
+    --sidebar-active: 0 0% 100%; /* the white pill */
+    --sidebar-active-foreground: 0 0% 11.4%;
 
-    /* Native controls and scrollbars follow the app theme, not the OS. */
+    /* ── Shape, depth ── */
+    --radius: 1rem; /* 16px cards; controls use md (10px) or full pills */
+    --shadow-sm: 0 2px 8px rgba(29, 29, 29, 0.05);
+    --shadow-md: 0 8px 24px rgba(29, 29, 29, 0.08);
+    --shadow-lg: 0 20px 48px rgba(29, 29, 29, 0.12);
+
     color-scheme: light;
   }
 
   .dark {
-    /* ── Surfaces: neutral charcoal, no hue (kit approach) ── */
-    --background: 0 0% 11%; /* #1c1c1c */
-    /* Twigs neutral-100: off-white, 13-15:1. */
-    --foreground: 0 0% 94.5%; /* #f1f1f1 */
-    /* Raised surface. */
-    --card: 0 0% 14.9%; /* #262626 */
-    --card-foreground: 0 0% 94.5%; /* #f1f1f1 */
-    --popover: 0 0% 14.9%; /* #262626 */
-    --popover-foreground: 0 0% 94.5%; /* #f1f1f1 */
-    /* Sunken well, darker than the card it sits in. */
-    --muted: 0 0% 9%; /* #171717 */
-    /* Twigs secondary-300: 6.7 on card, 7.6 on bg, 8.0 on muted. */
-    --muted-foreground: 214.6 16.5% 69%; /* #a3aebd */
+    /* ── Surfaces: cool charcoal ── */
+    --background: 210 10.5% 7.5%; /* #111315 */
+    --foreground: 210 18.2% 95.7%; /* #f2f4f6: 16.9 page, 15.0 card */
+    --card: 210 12.9% 12.2%; /* #1b1f23 raised */
+    --card-foreground: 210 18.2% 95.7%;
+    --popover: 210 12.9% 12.2%;
+    --popover-foreground: 210 18.2% 95.7%;
+    --muted: 210 12.5% 9.4%; /* #15181b sunken well */
+    --muted-foreground: 208.4 12.4% 70%; /* #a9b3bc: 8.7 page, 7.8 card */
 
     /* ── Lines ── */
-    /* Structural hairline. */
-    --border: 0 0% 22%; /* #383838 */
-    /* Control edge, 3:1 rule: 4.1 on card, 4.6 on bg (neutral-600). */
-    --input: 0 0% 51.8%; /* #848484 */
+    --border: 210 12.5% 18.8%; /* #2a3036 */
+    --input: 208.6 8.7% 52.7%; /* #7c8791: 5.1 page, 4.5 card */
 
     /* ── Interaction ── */
-    /* Teal-400 with a DARK label. One value serves both jobs: as a fill
-       (near-black label 5.8:1) and as text / links on charcoal (5.2 on bg, 4.6
-       on card). Teal-500 with white would fail as text (3.3 on card). */
-    --primary: 185 56.6% 41.6%; /* #2e9ca6 */
-    --primary-foreground: 200 9.1% 6.5%; /* #0f1112 */
-    /* Dark-label fills lighten on hover so the label gains contrast (7.9:1). */
-    --primary-hover: 184.9 42.4% 55.1%; /* #5cb5bd */
-    --secondary: 0 0% 18%; /* #2e2e2e */
-    --secondary-foreground: 0 0% 94.5%; /* #f1f1f1 */
-    /* Teal-tinted hover / selected surface. */
-    --accent: 184 50% 11.8%; /* #0f2b2d */
-    /* Primary-100 on the tint: 10.6:1. */
-    --accent-foreground: 185.3 46.4% 81%; /* #b8e1e5 */
-    /* Primary-300: 6.3 on card. */
-    --ring: 184.9 42.4% 55.1%; /* #5cb5bd */
+    /* Lighter blue with a DARK label: fill 6.5, as text 6.4 page / 5.7 card. */
+    --primary: 222.8 81.1% 68.8%; /* #6f94f0 */
+    --primary-foreground: 217.5 22.2% 7.1%; /* #0e1116 */
+    --primary-hover: 222.7 82.5% 75.3%; /* #8caaf4, label 8.3 */
+    --secondary: 212.7 12.6% 17.1%; /* #262b31 */
+    --secondary-foreground: 210 18.2% 95.7%;
+    --accent: 221 48.2% 16.7%; /* #16233f */
+    --accent-foreground: 221.1 87.1% 87.8%; /* #c5d6fb, 10.7 on the tint */
+    --brand: 217 88% 63.9%; /* #5290f4 */
+    --ring: 222.8 81.1% 68.8%;
 
     /* ── Severity: brighter shades, dark labels on fills ── */
-    /* Negative-400. Dark label 7.0. */
-    --destructive: 10.8 94.2% 66.5%; /* #fa7659 */
-    --destructive-foreground: 0 0% 6.7%; /* #111111 */
-    /* Positive-300 (400 measured 4.4 on its own badge tint). */
-    --success: 98.8 41.9% 69.6%; /* #a8d291 */
-    --success-foreground: 0 0% 6.7%; /* #111111 */
-    /* Inverted surface is #f1f1f1 here: the light-mode shade, 5.9 on it. */
-    --success-inverse: 95.1 57.9% 26.1%; /* #3c691c */
-    /* Warning-400: 5.8 on own tint, 9.9 under a dark label. */
-    --warning: 37.7 96.4% 56.3%; /* #fbab24 */
-    --warning-foreground: 0 0% 6.7%; /* #111111 */
+    --destructive: 9.1 100% 72.9%; /* #ff8a75: 8.1 page, 7.2 card */
+    --destructive-foreground: 217.5 22.2% 7.1%;
+    --success: 156.7 56.9% 60%; /* #5fd3a6: 10.1 page, 9.0 card */
+    --success-foreground: 217.5 22.2% 7.1%;
+    --success-inverse: 160 83.5% 26.1%;
+    --warning: 38.9 89.5% 62.5%; /* #f5b94a: 10.6 page, 9.4 card */
+    --warning-foreground: 217.5 22.2% 7.1%;
 
-    /* A black shadow at 4% vanishes on charcoal; dark needs its own depth. */
-    --shadow-sm: 0 5px 15px rgba(0, 0, 0, 0.35);
+    /* ── Left pane: a step lighter than the page, plus a hairline ── */
+    --sidebar: 216 8.5% 11.6%; /* #1b1d20 */
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-muted: 0 0% 73%;
+    --sidebar-border: 0 0% 100% / 0.1;
+    --sidebar-active: 0 0% 100%;
+    --sidebar-active-foreground: 0 0% 11.4%;
+
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-    --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
 
     color-scheme: dark;
   }
@@ -154,6 +134,13 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* FintechX type: Bricolage Grotesque for headings, Inter for everything else. */
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold;
+    letter-spacing: -0.01em;
+  }
 }
 
 /* Subtle scrollbar */
@@ -162,50 +149,6 @@
     scrollbar-width: thin;
   }
 }
-
-/* ─────────────────────────────────────────────────────────────────────────
-   Organic card shape — asymmetric corner radii used SPARINGLY on celebration /
-   result cards (synthesis complete, preview, push complete, pre-generation).
-   The diagonal pair is large (1.5rem); the other diagonal stays small (0.375rem).
-   Subtle enough that the brain registers "hand-crafted" without consciously
-   noticing the asymmetry. Mirror variant flips the diagonal for adjacent-card
-   rhythm. Static variants skip the hover tilt for non-interactive surfaces.
-   ───────────────────────────────────────────────────────────────────────── */
-@layer utilities {
-  .card-organic,
-  .card-organic-static {
-    border-top-left-radius: 1.5rem;
-    border-top-right-radius: 0.375rem;
-    border-bottom-right-radius: 1.5rem;
-    border-bottom-left-radius: 0.375rem;
-  }
-
-  .card-organic-mirror,
-  .card-organic-static-mirror {
-    border-top-left-radius: 0.375rem;
-    border-top-right-radius: 1.5rem;
-    border-bottom-right-radius: 0.375rem;
-    border-bottom-left-radius: 1.5rem;
-  }
-
-  /* Transition only on the interactive variants — applied unconditionally
-     since prefers-reduced-motion is handled below by suppressing the hover
-     transform itself, not the transition definition. */
-  .card-organic,
-  .card-organic-mirror {
-    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .card-organic:hover {
-      transform: rotate(0.4deg);
-    }
-    .card-organic-mirror:hover {
-      transform: rotate(-0.4deg);
-    }
-  }
-}
-
 
 
 /* ─────────────────────────────────────────────────────────────────────────

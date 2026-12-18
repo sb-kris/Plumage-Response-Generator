@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSetupStore } from "@/store/setup-store";
 import { useSurveyStore } from "@/store/survey-store";
-import { loggedFetch } from "@/store/api-logs-store";
+import { refreshQuestions } from "@/components/generate/shared/useSurveyLoaders";
 import {
   extractQuestionDisplay,
   partitionQuestionsForGeneration,
@@ -69,96 +69,11 @@ interface FetchQuestionsResponse {
 }
 
 export function QuestionPreview() {
-  const ssRegion = useSetupStore((s) => s.surveySparrow.region);
-  const ssApiKey = useSetupStore((s) => s.surveySparrow.apiKey);
-
   const selectedSurveyId = useSurveyStore((s) => s.selectedSurveyId);
   const questions = useSurveyStore((s) => s.questions);
   const fromCache = useSurveyStore((s) => s.questionsFromCache);
-  const setQuestions = useSurveyStore((s) => s.setQuestions);
 
-  const lastFetchedIdRef = useRef<number | null>(null);
-
-  // Fetch (with cache lookup) every time the selected survey changes.
-  useEffect(() => {
-    if (selectedSurveyId === null) {
-      lastFetchedIdRef.current = null;
-      return;
-    }
-    if (lastFetchedIdRef.current === selectedSurveyId && questions.status === "ok") {
-      return;
-    }
-    lastFetchedIdRef.current = selectedSurveyId;
-    void load(selectedSurveyId, /* forceRefresh */ false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSurveyId]);
-
-  async function load(surveyId: number, forceRefresh: boolean) {
-    setQuestions({ status: "loading", error: null });
-
-    if (!forceRefresh) {
-      const cached = await getCachedQuestions(ssRegion, ssApiKey, surveyId);
-      if (cached) {
-        setQuestions(
-          {
-            status: "ok",
-            data: cached,
-            error: null,
-            fetchedAt: Date.now(),
-          },
-          /* fromCache */ true,
-        );
-        return;
-      }
-    }
-
-    try {
-      const res = await loggedFetch(
-        "/api/surveysparrow/questions",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ region: ssRegion, apiKey: ssApiKey, surveyId }),
-        },
-        { kind: "internal", provider: "plumage", contextLabel: `survey-${surveyId}` },
-      );
-      const json = (await res.json()) as FetchQuestionsResponse;
-      if (!json.ok) {
-        setQuestions({
-          status: "error",
-          error: json.error ?? `Failed to load questions (HTTP ${res.status})`,
-          data: null,
-          fetchedAt: null,
-        });
-        toast.error("Failed to load questions", {
-          description: json.error ?? "Unknown error",
-        });
-        return;
-      }
-      const list = json.questions ?? [];
-      setQuestions(
-        {
-          status: "ok",
-          data: list,
-          truncated: json.truncated,
-          fetchedAt: Date.now(),
-          error: null,
-        },
-        /* fromCache */ false,
-      );
-      void setCachedQuestions(ssRegion, ssApiKey, surveyId, list);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Network error";
-      setQuestions({ status: "error", error: msg, data: null, fetchedAt: null });
-      toast.error("Network error loading questions", { description: msg });
-    }
-  }
-
-  async function refresh() {
-    if (selectedSurveyId === null) return;
-    await invalidateQuestionsCache(ssRegion, ssApiKey, selectedSurveyId);
-    await load(selectedSurveyId, true);
-  }
+  const refresh = refreshQuestions;
 
   const partition = useMemo(() => {
     const all = questions.data ?? [];

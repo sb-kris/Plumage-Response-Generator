@@ -15,6 +15,7 @@
 // SECURITY: API keys are taken from the request body (not env), never
 // logged, and are scoped to this request only.
 
+import { addUsage, ZERO_USAGE, type TokenUsage } from "@/lib/llm/usage";
 import { type NextRequest } from "next/server";
 import {
   synthesizePersonas,
@@ -75,16 +76,23 @@ export async function POST(req: NextRequest) {
 
   // Wire the request's abort signal into the synthesizer so cancelling
   // the fetch on the client also cancels in-flight LLM calls.
+  // Real token counts, added up across every billed reply in this request
+  // and sent along with each event so the client can show the actual cost.
+  let usage: TokenUsage = ZERO_USAGE;
+  const onUsage = (u: TokenUsage) => {
+    usage = addUsage(usage, u);
+  };
   const signal = req.signal;
   const stream = createSSEStream(
     synthesizePersonas({
       draft,
       responseCount,
       surveyContext,
-      credentials: { provider, apiKey, personaModel, customPersonaModelId },
+      credentials: { provider, apiKey, personaModel, customPersonaModelId, onUsage },
       signal,
     }),
     signal,
+    () => usage,
   );
 
   return new Response(stream, {
@@ -156,6 +164,7 @@ function validateRequest(body: RequestBody): string | null {
 function createSSEStream(
   generator: AsyncGenerator<SynthesizeEvent, void, void>,
   signal: AbortSignal,
+  getUsage: () => TokenUsage,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   // The consumer may go away (client clicked Cancel, browser closed, network
@@ -193,7 +202,11 @@ function createSSEStream(
           if (consumerGone) break;
           const eventType =
             event.type === "batch_warning" ? "warning" : event.type;
-          const payload = JSON.stringify(event);
+          const payload = JSON.stringify(
+            event.type === "progress" || event.type === "complete"
+              ? { ...event, usage: getUsage() }
+              : event,
+          );
           if (!safeEnqueue(encoder.encode(`event: ${eventType}\ndata: ${payload}\n\n`))) {
             // Don't keep iterating the generator if we can't deliver events.
             // The generator's own abort-signal check will exit it cleanly.

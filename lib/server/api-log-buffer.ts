@@ -125,9 +125,21 @@ const ERROR_MESSAGE_LIMIT = 500;
 // for eviction. Map gives us O(1) lookup by id which is what the
 // `/api/logs/[id]` endpoint needs.
 
-const summaries: ApiLogSummary[] = [];
-const payloads = new Map<string, ApiLogFullPayload>();
-const payloadOrder: string[] = []; // FIFO eviction queue
+// Kept on globalThis: Next compiles each API route separately, so plain
+// module-level arrays can end up as one copy per route, and the Logs page
+// then reads an empty buffer while the calls land in another.
+interface LogBufferState {
+  summaries: ApiLogSummary[];
+  payloads: Map<string, ApiLogFullPayload>;
+  payloadOrder: string[];
+}
+const g = globalThis as unknown as { __plumageApiLogs?: LogBufferState };
+const state: LogBufferState = (g.__plumageApiLogs ??= {
+  summaries: [],
+  payloads: new Map<string, ApiLogFullPayload>(),
+  payloadOrder: [], // FIFO eviction queue
+});
+const { summaries, payloads, payloadOrder } = state;
 
 // ---------------------------------------------------------------------------
 // Public API — used by instrumenters in lib/llm + lib/surveysparrow

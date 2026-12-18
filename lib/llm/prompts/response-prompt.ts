@@ -571,7 +571,11 @@ function verbosityHint(q: RenderedQuestion): string {
 }
 
 function formatChoices(q: RenderedQuestion): string {
-  const choices = q.display.choices ?? [];
+  // "Other" / "None of the above" / "All of the above" are left out:
+  // SurveySparrow refuses them as a plain choice id.
+  const all = q.display.choices ?? [];
+  const ordinary = all.filter((c) => !c.special);
+  const choices = ordinary.length > 0 ? ordinary : all;
   if (choices.length === 0) return "    (no options provided — leave empty)";
   return choices
     .map((c) => `    - id: ${c.id ?? "?"}, label: "${c.text}"`)

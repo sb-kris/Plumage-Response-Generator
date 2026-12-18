@@ -13,7 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+import { ActionBar, ScreenHeading } from "@/components/shell/ActionBar";
 
 export default function SetupPage() {
   const ssOk = useSetupStore((s) => s.ssConnection.status === "ok");
@@ -22,24 +22,18 @@ export default function SetupPage() {
   const rememberAny = useSetupStore((s) => s.rememberSS || s.rememberLLM);
 
   return (
-    // Extra bottom padding while the ready bar floats so it never covers
-    // the cards' footer buttons at the end of the scroll range.
-    <div className={cn("space-y-8", bothConnected && "pb-20")}>
-      <header className="space-y-1.5">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-2xl font-semibold tracking-tight">Setup</h1>
-          {bothConnected && (
-            <Badge variant="success" className="gap-1">
-              <Sparkles className="h-3 w-3" />
-              Ready
-            </Badge>
-          )}
-        </div>
-        <p className="max-w-2xl text-muted-foreground">
-          Plumage fills a SurveySparrow survey with realistic demo responses.
-          Connect two accounts below to get started.
-        </p>
-      </header>
+    <div className="space-y-8">
+      <ScreenHeading
+        title="Setup"
+        description="Plumage fills a SurveySparrow survey with realistic demo responses. Connect two accounts below to get started."
+      >
+        {bothConnected && (
+          <Badge variant="success" className="gap-1">
+            <Sparkles className="h-3 w-3" />
+            Ready
+          </Badge>
+        )}
+      </ScreenHeading>
 
       {/* Secondary: what Plumage does, with sample screens. Viewable without
           keys, collapsible, and visually quieter than the connect section. */}
@@ -96,40 +90,25 @@ export default function SetupPage() {
         </div>
       </section>
 
-      {/* Floating ready bar: the single "Continue" CTA on this page. Shown
-          only when BOTH connections are healthy. Inverted colours (dark bar
-          in light mode, light bar in dark mode) so it stands out from the
-          page instead of blending into the cards behind it. */}
+      {/* The single "Continue" on this page, in the shell's action bar.
+          Shown only when BOTH connections are healthy. */}
       {bothConnected && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed inset-x-0 bottom-4 z-40 px-4 sm:bottom-6"
+        <ActionBar
+          status={
+            <span role="status" aria-live="polite" className="flex items-center gap-2">
+              <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-success" />
+              <span className="font-medium text-foreground">You&apos;re connected.</span>
+              <span className="hidden sm:inline">Both connections passed the test.</span>
+            </span>
+          }
         >
-          <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-4 rounded-xl bg-foreground py-3 pl-4 pr-3 text-background shadow-lg duration-300 animate-in fade-in slide-in-from-bottom-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <CheckCircle2
-                aria-hidden
-                className="h-5 w-5 shrink-0 text-[hsl(var(--success-inverse))]"
-              />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold leading-tight">You&apos;re connected</p>
-                <p className="truncate text-xs leading-tight text-background/75">
-                  Both connections passed the test.
-                </p>
-              </div>
-            </div>
-            <Button
-              asChild
-              className="h-9 shrink-0 bg-background px-4 text-primary hover:bg-background/90"
-            >
-              <Link href="/generate">
-                Continue to Generate
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-        </div>
+          <Button asChild>
+            <Link href="/generate">
+              Continue to Generate
+              <ArrowRight />
+            </Link>
+          </Button>
+        </ActionBar>
       )}
     </div>
   );

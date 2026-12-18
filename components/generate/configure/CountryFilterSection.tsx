@@ -1,5 +1,6 @@
 "use client";
 
+import { WeightControl } from "@/components/generate/configure/shared/WeightControl";
 import { useMemo, useState } from "react";
 import { useGenerationStore } from "@/store/generation-store";
 import { getSectionOverride } from "@/lib/profiles/dataset-purposes";
@@ -14,7 +15,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import {
   Popover,
   PopoverContent,
@@ -101,7 +101,7 @@ export function CountryFilterSection() {
             /* Empty state */
             <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-7 text-center">
               <p className="text-sm text-muted-foreground">
-                No filter. Countries are picked from the Languages section above.
+                No filter. Countries follow the languages you chose.
               </p>
               <CountryPicker
                 open={pickerOpen}
@@ -171,20 +171,13 @@ function CountryRow({
 
       {/* Name + slider */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium">{entry.name}</span>
-          <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
-            {pct}%
-          </span>
-        </div>
-        <Slider
+        <span className="truncate text-sm font-medium">{entry.name}</span>
+        <WeightControl
+          value={entry.weight}
+          onChange={onWeightChange}
           min={1}
-          max={100}
-          step={1}
-          value={[entry.weight]}
-          onValueChange={([v]) => onWeightChange(v ?? entry.weight)}
-          className="h-4"
-          aria-label={`Weight for ${entry.name}`}
+          label={entry.name}
+          share={pct}
         />
       </div>
 

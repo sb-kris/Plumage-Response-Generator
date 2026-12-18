@@ -260,7 +260,7 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
 
   return (
     <div className="space-y-4">
-      <Card className="card-organic-static">
+      <Card>
         {/* Clickable header toggles the card body */}
         <CardHeader
           className="cursor-pointer select-none"
@@ -325,7 +325,7 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
           {/* Stats grid — alternating organic / mirror corners create rhythm */}
           <div className="grid gap-3 sm:grid-cols-3">
             <StatTile
-              className="card-organic-static"
+             
               title="Sentiment"
               primaryNode={
                 <span className="flex items-baseline gap-1">
@@ -339,7 +339,7 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
               secondary="Promoter · Passive · Detractor"
             />
             <StatTile
-              className="card-organic-static-mirror"
+             
               title="Avg NPS"
               primaryNode={
                 summary.averageNps != null ? (
@@ -354,7 +354,7 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
               secondary={summary.averageNps != null ? "Across all NPS questions" : "No NPS questions"}
             />
             <StatTile
-              className="card-organic-static"
+             
               title="Avg CSAT"
               primaryNode={
                 summary.averageCsat != null ? (
@@ -534,10 +534,6 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
 
         {/* Action strip — always visible regardless of collapse state */}
         <div className="flex flex-wrap items-center gap-2 border-t px-6 py-4">
-          <Button size="lg" onClick={onPush} className="gap-2">
-            <PushIcon className="h-4 w-4" />
-            {pushButtonLabel}
-          </Button>
           <Button
             size="lg"
             variant="outline"
@@ -551,6 +547,10 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
           <Button
             size="lg"
             variant="outline"
+            // Not while a push runs: resetting would orphan the push loop,
+            // which keeps sending the old set with no Cancel button left.
+            disabled={pushIsRunning}
+            title={pushIsRunning ? "Wait for the push to finish, or cancel it on the Push screen." : undefined}
             onClick={() => {
               reset();
               void start();
@@ -560,7 +560,13 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
             <RefreshCw className="h-4 w-4" />
             Re-generate
           </Button>
-          <Button variant="ghost" size="lg" onClick={() => reset()}>
+          <Button
+            variant="ghost"
+            size="lg"
+            disabled={pushIsRunning}
+            title={pushIsRunning ? "Wait for the push to finish, or cancel it on the Push screen." : undefined}
+            onClick={() => reset()}
+          >
             Discard
           </Button>
         </div>

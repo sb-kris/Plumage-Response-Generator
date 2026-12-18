@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ScreenHeading } from "@/components/shell/ActionBar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,7 +41,6 @@ import {
   Copy,
   Trash2,
   MoreVertical,
-  Sparkles,
   FilePlus,
   FolderOpen,
 } from "lucide-react";
@@ -146,16 +145,13 @@ export default function ProfilesPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Demo profiles</h1>
-          <p className="text-muted-foreground">
-            Save configurations you reuse across demos. A profile stores the
-            context, themes, persona and language mix, and per-question
-            settings. API keys are never saved.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6">
+        <ScreenHeading
+          className="min-w-0 flex-1"
+          title="Profiles"
+          description="A profile is a saved demo setup: context, themes, persona and language mix, and variables. Load one to skip Configure next time. API keys are never saved."
+        />
+        <div className="flex shrink-0 items-center gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -167,28 +163,28 @@ export default function ProfilesPage() {
               if (fileInputRef.current) fileInputRef.current.value = "";
             }}
           />
-          <Button variant="outline" size="sm" onClick={triggerImport}>
-            <Upload className="h-3.5 w-3.5" />
+          <Button variant="outline" onClick={triggerImport}>
+            <Upload />
             Import JSON
           </Button>
           {/* Profiles are created with Save profile on the Configure step, so
               this button says where it goes instead of promising a new profile. */}
-          <Button asChild size="sm">
+          <Button asChild>
             <Link href="/generate" title="Profiles are saved from the Configure step in Generate">
-              <FilePlus className="h-3.5 w-3.5" />
+              <FilePlus />
               Create in Generate
             </Link>
           </Button>
         </div>
-      </header>
+      </div>
 
       {list === null ? (
         <ProfilesSkeleton />
       ) : list.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card/40">
-          <ul className="divide-y">
+        <div className="overflow-hidden rounded-lg bg-card">
+          <ul className="divide-y divide-border/60">
             {list.map((p) => (
               <ProfileRow
                 key={p.id}
@@ -248,23 +244,20 @@ function ProfileRow({
   onExport: () => void;
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/30">
+    <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 transition-colors hover:bg-muted/30">
       <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
-          <span className="truncate font-medium" title={summary.name}>
-            {summary.name}
-          </span>
+        <div className="truncate font-medium" title={summary.name}>
+          {summary.name}
         </div>
-        <div className="mt-0.5 text-xs text-muted-foreground">
+        <div className="mt-0.5 text-[13px] text-muted-foreground">
           Updated {formatRelativeDate(summary.updatedAt)} · created{" "}
           {formatRelativeDate(summary.createdAt)}
         </div>
       </div>
       <div className="flex items-center gap-1.5">
         <Button size="sm" onClick={onLoad}>
-          <FolderOpen className="h-3.5 w-3.5" />
-          Load
+          <FolderOpen />
+          Load in Generate
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -298,29 +291,31 @@ function ProfileRow({
 
 function EmptyState() {
   return (
-    <Alert>
-      <Sparkles className="h-4 w-4" />
-      <AlertTitle>No saved profiles yet.</AlertTitle>
-      <AlertDescription className="space-y-3">
-        <p>
-          Go to Generate, pick a survey, and set things up on the Configure
-          step. Then click <strong>Save profile</strong> to keep that setup for
-          next time.
+    <div className="flex flex-col items-center gap-3 rounded-lg bg-card px-6 py-14 text-center">
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <FolderOpen className="h-5 w-5" />
+      </span>
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold tracking-tight">No saved profiles yet</h2>
+        <p className="mx-auto max-w-md text-sm text-muted-foreground">
+          Set up a demo on the Configure step in Generate, then press{" "}
+          <strong className="font-medium text-foreground">Save profile</strong> at the
+          top right. It shows up here, ready to load next time.
         </p>
-        <Button asChild size="sm" variant="outline" className="bg-background">
-          <Link href="/generate">Go to Generate</Link>
-        </Button>
-      </AlertDescription>
-    </Alert>
+      </div>
+      <Button asChild className="mt-1">
+        <Link href="/generate">Go to Generate</Link>
+      </Button>
+    </div>
   );
 }
 
 function ProfilesSkeleton() {
   return (
-    <div className="overflow-hidden rounded-lg border bg-card/40">
-      <ul className="divide-y">
+    <div className="overflow-hidden rounded-lg bg-card">
+      <ul className="divide-y divide-border/60">
         {Array.from({ length: 4 }).map((_, i) => (
-          <li key={i} className="flex items-center justify-between gap-3 px-4 py-3">
+          <li key={i} className="flex items-center justify-between gap-3 px-6 py-4">
             <div className="space-y-2">
               <Skeleton className="h-4 w-40" />
               <Skeleton className="h-3 w-56" />

@@ -35,7 +35,10 @@ const PROBE_SYSTEM =
 const PROBE_USER =
   'Return exactly this JSON: {"ok":true,"echo":"plumage"}';
 const PROBE_TIMEOUT_MS = 15_000;
-const PROBE_MAX_TOKENS = 32;
+// Room for a thinking / reasoning model to think before it answers: with a
+// tiny cap those models spend it all on reasoning and return no text, and
+// the probe reports a working key as broken. The reply is ~12 tokens.
+const PROBE_MAX_TOKENS = 1_024;
 
 export async function testProvider(input: ProviderTestInput): Promise<ProviderTestResult> {
   if (!input.apiKey) {

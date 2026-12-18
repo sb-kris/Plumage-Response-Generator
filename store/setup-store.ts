@@ -140,6 +140,31 @@ type PersistedSetup = Partial<
   Pick<SetupStore, "rememberSS" | "rememberLLM" | "surveySparrow" | "llm">
 >;
 
+// A remembered selection of an old default moves to the new, cheaper
+// default for that provider (Haiku 5.5, GPT-6 Luna).
+// Any other remembered model is left exactly as the person chose it.
+const RETIRED_DEFAULTS: Record<string, string> = {
+  "claude-haiku-4-5-20251001": "claude-haiku-5-5",
+};
+// OpenAI's old defaults differed by phase, so they are matched by phase:
+// someone who chose GPT-4.1 Mini for personas on purpose keeps it.
+const RETIRED_PERSONA_DEFAULTS: Record<string, string> = { "gpt-4o-mini": "gpt-6-luna" };
+const RETIRED_RESPONSE_DEFAULTS: Record<string, string> = { "gpt-4.1-mini": "gpt-6-luna" };
+
+function upgradeRetiredDefaults<T extends { personaModel: string; responseModel: string }>(llm: T): T {
+  return {
+    ...llm,
+    personaModel:
+      RETIRED_DEFAULTS[llm.personaModel] ??
+      RETIRED_PERSONA_DEFAULTS[llm.personaModel] ??
+      llm.personaModel,
+    responseModel:
+      RETIRED_DEFAULTS[llm.responseModel] ??
+      RETIRED_RESPONSE_DEFAULTS[llm.responseModel] ??
+      llm.responseModel,
+  };
+}
+
 export const useSetupStore = create<SetupStore>()(
   persist(
     (set) => ({
@@ -284,7 +309,16 @@ export const useSetupStore = create<SetupStore>()(
           llm: p.llm ? { ...current.llm, ...p.llm } : current.llm,
         };
       },
-      version: 1,
+      // v2: a remembered selection of an old default moves to the new one,
+      // once. After that, picking an older model by hand sticks.
+      version: 2,
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as PersistedSetup;
+        if (version < 2 && p.llm) {
+          return { ...p, llm: upgradeRetiredDefaults(p.llm) };
+        }
+        return p;
+      },
     },
   ),
 );

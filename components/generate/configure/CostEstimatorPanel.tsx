@@ -37,7 +37,7 @@ import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 // Main component
 // ---------------------------------------------------------------------------
 
-export function CostEstimatorPanel() {
+export function CostEstimatorPanel({ variant = "responsive" }: { variant?: "responsive" | "full" } = {}) {
   const personaModelId = useSetupStore((s) => s.llm.personaModel);
   const responseModelId = useSetupStore((s) => s.llm.responseModel);
   const provider = useSetupStore((s) => s.llm.provider);
@@ -113,6 +113,16 @@ export function CostEstimatorPanel() {
     breakdownOpen,
     onBreakdownToggle: () => setBreakdownOpen((v) => !v),
   };
+
+  // "full": always the whole panel, no frame (the popover and the Responses
+  // screen supply their own surface).
+  if (variant === "full") {
+    return (
+      <div className="p-4">
+        <PanelBody {...panelBodyProps} />
+      </div>
+    );
+  }
 
   return (
     <>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useUsageStore } from "@/store/usage-store";
+import { addUsage, ZERO_USAGE, type TokenUsage } from "@/lib/llm/usage";
 import { useCallback, useEffect, useRef } from "react";
 import { useSetupStore } from "@/store/setup-store";
 import { useSurveyStore } from "@/store/survey-store";
@@ -156,6 +158,28 @@ export function useGenerateResponses(): GenerateResponsesHookState {
         appendDebugLog({ time: Date.now(), kind: "info", label: `Run resumed: ${personasToProcess.length} pending` });
       }
 
+      // A resumed run adds to what the first part already used.
+      // Tokens already billed on another model stay priced on that model.
+      const usageModelId = setupLLM.responseModel;
+      const before = mode === "resume" ? useUsageStore.getState().responses : null;
+      const sameModel = before?.modelId === usageModelId;
+      const usageBase: TokenUsage = before && sameModel ? before : ZERO_USAGE;
+      const usageEarlier = !before
+        ? undefined
+        : sameModel
+          ? before.earlier
+          : [
+              ...(before.earlier ?? []),
+              {
+                inputTokens: before.inputTokens,
+                cachedInputTokens: before.cachedInputTokens,
+                outputTokens: before.outputTokens,
+                calls: before.calls,
+                modelId: before.modelId,
+              },
+            ];
+      if (mode === "fresh") useUsageStore.getState().setUsage("responses", null);
+
       const ctrl = new AbortController();
       abortRef.current = ctrl;
 
@@ -177,6 +201,16 @@ export function useGenerateResponses(): GenerateResponsesHookState {
         },
         signal: ctrl.signal,
         onEvent: (event) => {
+          const used = (event as { usage?: TokenUsage }).usage;
+          if (used) {
+            useUsageStore
+              .getState()
+              .setUsage("responses", {
+                ...addUsage(usageBase, used),
+                modelId: usageModelId,
+                earlier: usageEarlier,
+              });
+          }
           switch (event.type) {
             case "progress":
               // Translate segment-relative progress into overall progress

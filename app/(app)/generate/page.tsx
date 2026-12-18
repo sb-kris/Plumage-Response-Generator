@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
 import { useSetupStore, useSetupHydrated } from "@/store/setup-store";
-import { useSurveyStore } from "@/store/survey-store";
-import { useWizardStore } from "@/store/wizard-store";
+import { useSurveyStore, useSurveyHydrated } from "@/store/survey-store";
+import { useWizardStore, useWizardHydrated } from "@/store/wizard-store";
 import { usePersonasStore } from "@/store/personas-store";
 import { useResponsesStore } from "@/store/responses-store";
 import { SurveySelector } from "@/components/generate/SurveySelector";
 import { QuestionPreview } from "@/components/generate/QuestionPreview";
-import { StepNav } from "@/components/generate/StepNav";
 import { ConfigureStep } from "@/components/generate/configure/ConfigureStep";
+import { SurveyVariablesSummary } from "@/components/generate/SurveyVariablesSummary";
+import { useUnlockState } from "@/components/shell/useUnlockState";
+import { FIRST_CONFIGURE, isConfigureScreen, isGenerateScreen } from "@/lib/wizard/screens";
 import { SynthesizeStep } from "@/components/generate/synthesize/SynthesizeStep";
 import { GenerateAndPushStep } from "@/components/generate/generate/GenerateAndPushStep";
+import { useSurveyLoaders } from "@/components/generate/shared/useSurveyLoaders";
+import { useScreenUrlSync } from "@/components/shell/useScreenUrlSync";
+import { ActionBar, ScreenHeading } from "@/components/shell/ActionBar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ShieldAlert, ArrowRight, Loader2 } from "lucide-react";
@@ -22,72 +26,59 @@ export default function GeneratePage() {
   const llmStatus = useSetupStore((s) => s.llmConnection.status);
   const ssOk = ssStatus === "ok";
   const llmOk = llmStatus === "ok";
+  const connected = ssOk && llmOk;
   const setupHydrated = useSetupHydrated();
+  const wizardHydrated = useWizardHydrated();
+  const surveyHydrated = useSurveyHydrated();
 
-  const currentStep = useWizardStore((s) => s.currentStep);
-  const setStep = useWizardStore((s) => s.setStep);
+  const screen = useWizardStore((s) => s.screen);
+  const setScreen = useWizardStore((s) => s.setScreen);
 
   const selectedSurveyId = useSurveyStore((s) => s.selectedSurveyId);
+  const questionsStatus = useSurveyStore((s) => s.questions.status);
+  const surveysStatus = useSurveyStore((s) => s.surveys.status);
+  const surveyOk = selectedSurveyId !== null;
+  const questionsOk = questionsStatus === "ok";
+  const step1Complete = surveyOk && questionsOk;
   // Saved work survives a reload (sessionStorage). Keys only do if the user
   // ticked "Remember on this device". Used to reassure people on the
   // "connect first" screen after a reload.
   const savedPersonas = usePersonasStore((s) => s.personas.length);
   const savedResponses = useResponsesStore((s) => s.responses.length);
-  const questionsStatus = useSurveyStore((s) => s.questions.status);
-  const step1Complete = selectedSurveyId !== null && questionsStatus === "ok";
 
-  // Defensive: if the user lands on /generate while step 2/3/4 is active but
-  // step 1 isn't actually complete yet (e.g. fresh browser, sessionStorage
-  // restored a wizard step but the survey hasn't loaded yet), reset to 1.
-  useEffect(() => {
-    if (currentStep > 1 && !step1Complete) {
-      setStep(1);
-    }
-  }, [currentStep, step1Complete, setStep]);
+  // The survey list and the selected survey's questions load here, whatever
+  // screen is showing, so a refresh on Configure / Personas / Generate works.
+  useSurveyLoaders(connected && surveyHydrated);
 
-  // Start each step at the top. Without this the new step inherits the
-  // previous step's scroll position (Configure opened mid-page, below the
-  // profile bar and AI Setup). Skips the first render so a deep link to a
-  // Configure section (#themes etc.) keeps its own scroll.
-  const prevStep = useRef(currentStep);
-  useEffect(() => {
-    if (prevStep.current !== currentStep) {
-      window.scrollTo({ top: 0 });
-      prevStep.current = currentStep;
-    }
-  }, [currentStep]);
+  // Wait for everything a lock rule reads before deciding which screen to
+  // open: saved state read back, connections settled, questions loaded.
+  const questionsSettled =
+    selectedSurveyId === null || questionsStatus === "ok" || questionsStatus === "error";
+  // The list matters too: the run hooks look the selected survey up in it,
+  // and a saved selection is checked against it (see loadSurveys).
+  const surveysSettled = surveysStatus === "ok" || surveysStatus === "error";
+  const ready =
+    setupHydrated &&
+    wizardHydrated &&
+    surveyHydrated &&
+    connected &&
+    surveysSettled &&
+    questionsSettled;
+  const unlock = useUnlockState();
+  const initialised = useScreenUrlSync(ready, unlock);
 
   // Remembered keys load and re-test right after mount. Show that instead of
   // flashing the "connect first" warning.
   const restoring =
     !setupHydrated || ssStatus === "validating" || llmStatus === "validating";
-  if ((!ssOk || !llmOk) && restoring) {
-    return (
-      <div className="space-y-6">
-        <header className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Generate</h1>
-        </header>
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground"
-        >
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Checking your connections…
-        </div>
-      </div>
-    );
-  }
 
-  if (!ssOk || !llmOk) {
+  if (!connected && !restoring) {
     return (
       <div className="space-y-6">
-        <header className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Generate</h1>
-          <p className="text-muted-foreground">
-            Pick a survey, configure the demo context, and generate persona-driven
-            responses.
-          </p>
-        </header>
+        <ScreenHeading
+          title="Generate"
+          description="Pick a survey, configure the demo context, and generate persona-driven responses."
+        />
 
         <Alert variant="warning">
           <ShieldAlert className="h-4 w-4" />
@@ -110,7 +101,7 @@ export default function GeneratePage() {
                   ? "SurveySparrow isn't connected yet. Go to Setup and click Test connection on the SurveySparrow card."
                   : "Your AI provider isn't connected yet. Go to Setup and click Test connection on the AI provider card."}
             </p>
-            <Button asChild size="sm" variant="outline" className="bg-background">
+            <Button asChild size="sm" variant="outline">
               <Link href="/">Go to Setup</Link>
             </Button>
           </AlertDescription>
@@ -119,37 +110,55 @@ export default function GeneratePage() {
     );
   }
 
+  // Connections restoring, or the saved survey's questions still loading.
+  if (!initialised) {
+    return (
+      <div className="space-y-6">
+        <ScreenHeading title="Generate" />
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground"
+        >
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {connected ? "Loading your survey…" : "Checking your connections…"}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Generate</h1>
-        <p className="text-muted-foreground">
-          Work through the steps below. Your settings survive a page refresh in
-          this tab. To reuse them in a later demo, save them as a profile.
-        </p>
-      </header>
-
-      <StepNav />
-
-      {currentStep === 1 && (
-        <div className="space-y-6">
+      {screen === "survey" && (
+        <>
+          <ScreenHeading
+            title="Select a survey"
+            description="Pick the SurveySparrow survey to fill with responses. Your settings survive a page refresh in this tab."
+          />
           <SurveySelector />
           <QuestionPreview />
-
-          {step1Complete && (
-            <div className="flex justify-end">
-              <Button onClick={() => setStep(2)}>
-                Continue to configure
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </div>
+          <SurveyVariablesSummary />
+          <ActionBar
+            status={
+              step1Complete
+                ? "Survey loaded."
+                : selectedSurveyId === null
+                  ? "Pick a survey to continue."
+                  : questionsStatus === "error"
+                    ? "The questions didn't load. Retry above, or pick another survey."
+                    : "Loading the survey's questions…"
+            }
+          >
+            <Button disabled={!step1Complete} onClick={() => setScreen(FIRST_CONFIGURE)}>
+              Continue to Configure
+              <ArrowRight />
+            </Button>
+          </ActionBar>
+        </>
       )}
 
-      {currentStep === 2 && <ConfigureStep />}
-      {currentStep === 3 && <SynthesizeStep />}
-      {currentStep === 4 && <GenerateAndPushStep />}
+      {isConfigureScreen(screen) && <ConfigureStep screen={screen} />}
+      {screen === "personas" && <SynthesizeStep />}
+      {isGenerateScreen(screen) && <GenerateAndPushStep screen={screen} />}
     </div>
   );
 }

@@ -44,6 +44,7 @@ export function DebugPanel() {
   const status = useResponsesStore((s) => s.status);
 
   const [open, setOpen] = useState(false);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   // Tick every second so ETA and throughput stay current between events.
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -228,10 +229,15 @@ export function DebugPanel() {
           <div className="border-t border-border/60">
             <div className="max-h-56 overflow-y-auto font-mono">
               {[...debugLog].reverse().slice(0, LOG_DISPLAY).map((entry, i) => (
-                <div
-                  key={i}
+                <button
+                  type="button"
+                  key={`${entry.time}-${i}`}
+                  // A long line is cut to one row; click it to read all of it.
+                  onClick={() => setExpandedKey((k) => (k === `${entry.time}-${entry.label}` ? null : `${entry.time}-${entry.label}`))}
+                  aria-expanded={expandedKey === `${entry.time}-${entry.label}`}
+                  title="Click to show the full line"
                   className={cn(
-                    "flex gap-2 px-3 py-0.5 hover:bg-muted/20",
+                    "flex w-full gap-2 px-3 py-0.5 text-left hover:bg-muted/20",
                     entry.kind === "worker_fail" || entry.kind === "rate_limit" || entry.kind === "batch_fail"
                       ? "text-warning"
                       : entry.kind === "retry"
@@ -256,7 +262,14 @@ export function DebugPanel() {
                     {kindGlyph(entry.kind)}
                   </span>
                   {/* Label */}
-                  <span className="flex-1 truncate">
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1",
+                      expandedKey === `${entry.time}-${entry.label}`
+                        ? "whitespace-pre-wrap break-words"
+                        : "truncate",
+                    )}
+                  >
                     {entry.label}
                     {entry.latencyMs != null && (
                       <span className="ml-1.5 opacity-60">
@@ -272,7 +285,7 @@ export function DebugPanel() {
                       <span className="ml-1 opacity-50">{entry.detail}</span>
                     )}
                   </span>
-                </div>
+                </button>
               ))}
               {debugLog.length > LOG_DISPLAY && (
                 <div className="px-3 py-0.5 text-muted-foreground opacity-50">

@@ -17,6 +17,7 @@
 //
 // SECURITY: credentials are passed through; never logged or persisted.
 
+import type { TokenUsage } from "@/lib/llm/usage";
 import { getProviderConcurrency, type LLMProvider } from "@/lib/llm/models";
 import type { Persona } from "./persona-types";
 import type {
@@ -81,6 +82,8 @@ export interface GenerateResponsesInput {
     /** OpenRouter only — used as the upstream model when `responseModel`
      *  is the `openrouter:custom` sentinel. */
     customResponseModelId?: string;
+    /** Receives the token counts of every billed reply in the run. */
+    onUsage?: (usage: TokenUsage) => void;
   };
   signal?: AbortSignal;
 }
@@ -296,6 +299,7 @@ async function runGroup(
       systemPrompt: prompt.systemPrompt,
       userPrompt: prompt.userPrompt,
       maxOutputTokens: MAX_BATCH_OUTPUT_TOKENS,
+      onUsage: credentials.onUsage,
       signal,
     });
 
@@ -439,6 +443,7 @@ async function runOne(
       systemPrompt: prompt.systemPrompt,
       userPrompt: prompt.userPrompt,
       maxOutputTokens: MAX_OUTPUT_TOKENS,
+      onUsage: credentials.onUsage,
       signal,
     });
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { WeightControl, WeightTotal } from "@/components/generate/configure/shared/WeightControl";
+import { useState, useMemo } from "react";
 import { useGenerationStore } from "@/store/generation-store";
 import type {
   CustomVariable,
@@ -21,27 +22,36 @@ import {
   distributeEvenly,
   type WeightedItem,
 } from "@/lib/utils/sum-to-total";
+import { Card, CardContent } from "@/components/ui/card";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSurveyStore } from "@/store/survey-store";
+import { loadSurveyVariables } from "@/components/generate/shared/useSurveyLoaders";
+import { useConfigureUi } from "./configure-ui-store";
+import { PERSONA_BINDING_NAME_FALLBACKS } from "@/lib/surveysparrow/response-builder";
+import type { SurveySparrowVariableSummary } from "@/lib/generation/setup-assistant-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Separator } from "@/components/ui/separator";
 import {
   AlertCircle,
-  Boxes,
+  Check,
   Edit2,
+  RefreshCw,
+  Sparkles,
   Info,
   Plus,
   Trash2,
   User,
-  Wand2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -202,6 +212,46 @@ function deriveIdentifier(label: string): string {
     .replace(/\s+/g, "_")
     .replace(/[^a-z0-9_]/g, "")
     .slice(0, 35);
+}
+
+/** SurveySparrow's type names mapped onto the four Plumage supports. */
+function surveyVariableType(v: SurveySparrowVariableSummary): VariableType {
+  const t = (v.type ?? "").trim().toUpperCase();
+  if (t === "NUMBER") return "NUMBER";
+  if (t === "DATE") return "DATE";
+  return "STRING";
+}
+
+function surveyVariableToForm(v: SurveySparrowVariableSummary): VariableForm {
+  return {
+    ...EMPTY_FORM,
+    label: (v.label ?? "").trim() || humanizeIdentifier(v.name),
+    // The identifier must match the survey's, so it is taken as it is
+    // (lower-cased: SurveySparrow matches names without regard to case).
+    apiIdentifier: v.name.toLowerCase(),
+    apiIdentifierTouched: true,
+    type: surveyVariableType(v),
+  };
+}
+
+/**
+ * Why a survey variable can't be filled by Plumage, or null if it can.
+ * The identifier has to be sent exactly as the survey has it; a name the
+ * form's rules would have to alter would create a second variable at push.
+ */
+function surveyVariableBlocked(v: SurveySparrowVariableSummary): string | null {
+  if (v.personaBinding || PERSONA_BINDING_NAME_FALLBACKS.has(v.name.toLowerCase())) {
+    return "Filled by SurveySparrow from the contact. Nothing to add.";
+  }
+  if (!/^[a-z0-9_]{1,35}$/.test(v.name.toLowerCase())) {
+    return "Plumage can't fill this one: its name has spaces, symbols or is over 35 characters.";
+  }
+  return null;
+}
+
+function humanizeIdentifier(name: string): string {
+  const words = name.replace(/[_\-]+/g, " ").trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function presetToForm(preset: VariablePreset): VariableForm {
@@ -387,16 +437,16 @@ function validateForm(
     if (form.stringAllowBlank) {
       blankW = parseInt(form.stringBlankWeight, 10);
       if (!Number.isFinite(blankW) || blankW < 0 || blankW > 100) {
-        errs.push("Blank weight must be a number between 0 and 100.");
+        errs.push("The blank share must be a number between 0 and 100.");
       }
     }
     // At least one non-blank source is required unless blank is 100%.
     const need100Blank = form.stringAllowBlank && blankW === 100;
     if (form.stringMode === "options" && form.stringOptions.length === 0 && !need100Blank) {
-      errs.push("Add at least one option, or set blank weight to 100%.");
+      errs.push("Add at least one option, or leave it blank on 100% of responses.");
     }
     if (form.stringMode === "examples" && form.stringExamples.length === 0 && !need100Blank) {
-      errs.push("Add at least one example, or set blank weight to 100%.");
+      errs.push("Add at least one example, or leave it blank on 100% of responses.");
     }
   }
   if (form.type === "PERSONA" && !form.personaField)
@@ -512,15 +562,20 @@ export function CustomVariablesSection() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<VariableForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<string[]>([]);
-  const formRef = useRef<HTMLDivElement>(null);
+  // Where the open form came from, for the sheet's one-line explanation.
+  const [formSource, setFormSource] = useState<"new" | "survey">("new");
 
-  useEffect(() => {
-    if (formOpen) {
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-  }, [formOpen]);
+  /** Open the form pre-filled from a variable that exists on the survey. */
+  function openSurveyVariable(v: SurveySparrowVariableSummary) {
+    setForm(surveyVariableToForm(v));
+    setFormSource("survey");
+    setEditingId(null);
+    setErrors([]);
+    setFormOpen(true);
+  }
 
   function openAdd() {
+    setFormSource("new");
     setForm(EMPTY_FORM);
     setEditingId(null);
     setErrors([]);
@@ -534,6 +589,7 @@ export function CustomVariablesSection() {
       });
       return;
     }
+    setFormSource("new");
     setForm(presetToForm(preset));
     setEditingId(null);
     setErrors([]);
@@ -541,6 +597,7 @@ export function CustomVariablesSection() {
   }
 
   function openEdit(variable: CustomVariable) {
+    setFormSource("new");
     setForm(variableToForm(variable));
     setEditingId(variable.id);
     setErrors([]);
@@ -616,11 +673,32 @@ export function CustomVariablesSection() {
       return;
     }
     const newOption: StringOption = { id: crypto.randomUUID(), text, weight: 0 };
-    setForm((prev) => ({
-      ...prev,
-      stringOptions: [...prev.stringOptions, newOption],
-      stringOptionDraft: "",
-    }));
+    setForm((prev) => {
+      const options = [...prev.stringOptions, newOption];
+      // Share 100% evenly while the weights are still an even split (or
+      // empty), so a new list is valid without a trip to Auto-balance.
+      // Once someone has set a weight by hand, leave their numbers alone.
+      const even = distributeEvenly(
+        prev.stringOptions.map((o) => ({ key: o.id, value: o.weight })),
+        new Set(),
+        100,
+      );
+      const untouched =
+        prev.stringOptions.every((o) => o.weight === 0) ||
+        even.every((e) => prev.stringOptions.find((o) => o.id === e.key)?.weight === e.value);
+      if (!untouched) return { ...prev, stringOptions: options, stringOptionDraft: "" };
+      const spread = distributeEvenly(
+        options.map((o) => ({ key: o.id, value: o.weight })),
+        new Set(),
+        100,
+      );
+      const byKey = new Map(spread.map((i) => [i.key, i.value]));
+      return {
+        ...prev,
+        stringOptions: options.map((o) => ({ ...o, weight: byKey.get(o.id) ?? o.weight })),
+        stringOptionDraft: "",
+      };
+    });
   }
 
   function removeStringOption(id: string) {
@@ -700,88 +778,72 @@ export function CustomVariablesSection() {
 
   const optionSum = form.stringOptions.reduce((s, o) => s + o.weight, 0);
   const optionSumOk = optionSum === 100 || form.stringOptions.length === 0;
-  const alreadyAddedIds = new Set(variables.map((v) => v.apiIdentifier));
+  const alreadyAddedIds = new Set(variables.map((v) => v.apiIdentifier.toLowerCase()));
 
   return (
-    <section id="variables" className="scroll-mt-24">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Boxes className="h-4 w-4" />
-            {sectionTitle}
-            <PriorityBadge priority={sectionOverride?.priority} className="font-normal" />
-          </CardTitle>
-          <CardDescription>
-            {sectionOverride?.description ??
-              "Variables Plumage fills in on each generated response. Use STRING for text values, NUMBER for a fixed number or a range, and DATE for recent days or a set date range. PERSONA pulls a value from each persona."}
-          </CardDescription>
-        </CardHeader>
+    <section id="variables" className="space-y-5">
+      {sectionOverride ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <PriorityBadge priority={sectionOverride.priority} className="font-normal" />
+          <span>
+            <span className="font-medium text-foreground">{sectionTitle}.</span>{" "}
+            {sectionOverride.description}
+          </span>
+        </div>
+      ) : null}
+      <PurposeWarnings section="variables" />
 
-        <CardContent className="space-y-4">
-          <PurposeWarnings section="variables" />
-          {/* Preset chips */}
-          <div className="space-y-1.5">
-            <p className="text-xs text-muted-foreground">Suggestions</p>
-            <div className="flex flex-wrap gap-2">
-              {presetChips.map((p) => {
-                const added = alreadyAddedIds.has(p.apiIdentifier);
-                return (
-                  <Tooltip key={p.apiIdentifier}>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => openPreset(p)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                          added
-                            ? "cursor-default border-transparent bg-muted text-muted-foreground"
-                            : "hover:border-primary hover:bg-primary/10 hover:text-primary",
-                        )}
-                        disabled={added}
-                      >
-                        {p.label}
-                        {added && (
-                          <span className="font-normal text-muted-foreground">
-                            · added
-                          </span>
-                        )}
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      {added
-                        ? `${p.apiIdentifier} is already in your list`
-                        : `Add ${p.description} (${p.apiIdentifier})`}
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              })}
+      {/* 1. What the survey already has, pulled from SurveySparrow. */}
+      <SurveyVariablesCard
+        addedIds={alreadyAddedIds}
+        onAdd={openSurveyVariable}
+      />
+
+      {/* 2. The variables Plumage will fill in. */}
+      <Card>
+        <CardContent className="space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-0.5">
+              <h2 className="font-sans text-base font-semibold tracking-normal">
+                Your variables{" "}
+                <span className="font-normal text-muted-foreground">({variables.length})</span>
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Plumage fills each of these in on every generated response.
+              </p>
             </div>
+            <Button type="button" variant="dark" onClick={openAdd}>
+              <Plus />
+              Add variable
+            </Button>
           </div>
 
-          <Separator />
-
-          {/* Sync reminder — only when at least one variable is configured.
-              Copy updated 8d: Plumage now auto-creates missing AI variables
-              before pushing, so the old "you must manually create them in
-              SS" warning was misleading. */}
           {variables.length > 0 && (
-            <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs text-warning">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
+            <details className="group rounded-md bg-background px-3 py-2 text-sm">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Info className="h-4 w-4 shrink-0" />
+                <span>Missing variables are created in SurveySparrow when you push.</span>
+                <span className="ml-auto text-xs font-medium text-primary group-open:hidden">
+                  How this works
+                </span>
+              </summary>
+              <p className="mt-2 pl-6 text-sm text-muted-foreground">
                 Before pushing responses, Plumage checks that each variable
                 exists in your SurveySparrow workspace. Existing variables are
                 reused. Missing ones are created for you. Only the variable
                 itself (name and type) is created in SurveySparrow. The values
                 you set here stay in Plumage and are used to fill in each
                 response.
-              </span>
-            </div>
+              </p>
+            </details>
           )}
 
           {/* Variable list */}
-          {variables.length === 0 && !formOpen ? (
-            <p className="py-4 text-center text-xs text-muted-foreground">
-              No custom variables yet. Pick a suggestion above or add one below.
+          {variables.length === 0 ? (
+            <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+              No variables yet. Without them, reports and dashboards have nothing to
+              filter or segment by. Add one from the survey above, pick a common one
+              below, or create your own.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -847,29 +909,77 @@ export function CustomVariablesSection() {
             </ul>
           )}
 
-          {/* Add button */}
-          {!formOpen && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={openAdd}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add variable
-            </Button>
-          )}
+          {/* Ready-made suggestions: one click opens the form pre-filled. */}
+          <div className="space-y-2 border-t pt-4">
+            <p className="text-sm font-medium">Common variables</p>
+            <p className="text-sm text-muted-foreground">
+              Pick one to start from a ready-made setup. You can change everything before adding it.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {presetChips.map((p) => {
+                const added = alreadyAddedIds.has(p.apiIdentifier);
+                return (
+                  <Tooltip key={p.apiIdentifier}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => openPreset(p)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-sm font-medium transition-colors",
+                          added
+                            ? "cursor-default border-transparent bg-muted text-muted-foreground"
+                            : "hover:border-primary hover:text-primary",
+                        )}
+                        disabled={added}
+                      >
+                        {!added && <Plus className="h-3.5 w-3.5" />}
+                        {p.label}
+                        {added && <span className="font-normal">· added</span>}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      {added
+                        ? `${p.apiIdentifier} is already in your list`
+                        : `Add ${p.description} (${p.apiIdentifier})`}
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-          {/* Inline add/edit form */}
-          {formOpen && (
-            <div
-              ref={formRef}
-              className="rounded-lg border border-primary/30 bg-card p-4 shadow-sm"
-            >
-              <p className="mb-3 text-sm font-medium">
-                {editingId ? "Edit variable" : "New variable"}
-              </p>
-
+      {/* Add / edit form, in a side sheet: always fully in view, with its
+          own Save and Cancel, so nothing has to scroll into place. */}
+      <Sheet open={formOpen} onOpenChange={(o) => !o && closeForm()}>
+        <SheetContent
+          tabIndex={-1}
+          onOpenAutoFocus={(e) => {
+            // A new variable starts in the Label field. A pre-filled one
+            // focuses the sheet itself, so nothing is selected by surprise.
+            if (form.label) {
+              e.preventDefault();
+              (e.currentTarget as HTMLElement).focus();
+            }
+          }}
+        >
+          <SheetHeader>
+            <SheetTitle>
+              {editingId
+                ? `Edit ${form.label || "variable"}`
+                : formSource === "survey"
+                  ? `Add ${form.label}`
+                  : "New variable"}
+            </SheetTitle>
+            <SheetDescription>
+              {formSource === "survey"
+                ? "This variable already exists on the survey. Say what values Plumage should fill in."
+                : "Name it, pick a type, then say what values Plumage should fill in."}
+            </SheetDescription>
+          </SheetHeader>
+          <SheetBody>
+            <div>
               {/* Label + API Identifier */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
@@ -882,8 +992,7 @@ export function CustomVariablesSection() {
                     onChange={(e) => handleLabelChange(e.target.value)}
                     maxLength={64}
                     placeholder="e.g. Products"
-                    className="h-8 text-sm"
-                    autoFocus
+                    className="text-sm"
                   />
                   <p className="text-right text-[10px] text-muted-foreground">
                     {form.label.length}/64
@@ -909,10 +1018,15 @@ export function CustomVariablesSection() {
                       if (errors.length > 0) setErrors([]);
                     }}
                     placeholder="e.g. sys_products"
-                    className="h-8 font-mono text-sm"
+                    // Taken from the survey: it has to match, so it is fixed.
+                    readOnly={formSource === "survey"}
+                    aria-describedby="var-id-help"
+                    className={cn("font-mono text-sm", formSource === "survey" && "bg-muted")}
                   />
-                  <p className="text-right text-[10px] text-muted-foreground">
-                    {form.apiIdentifier.length}/35
+                  <p id="var-id-help" className="text-right text-[10px] text-muted-foreground">
+                    {formSource === "survey"
+                      ? "Matches the survey, so it can't be changed"
+                      : `${form.apiIdentifier.length}/35`}
                   </p>
                 </div>
               </div>
@@ -1019,25 +1133,18 @@ export function CustomVariablesSection() {
                   </ul>
                 </div>
               )}
-
-              {/* Form actions */}
-              <div className="mt-4 flex gap-2">
-                <Button type="button" size="sm" onClick={handleSave}>
-                  {editingId ? "Save changes" : "Add variable"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={closeForm}
-                >
-                  Cancel
-                </Button>
-              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </SheetBody>
+          <SheetFooter>
+            <Button type="button" variant="ghost" onClick={closeForm}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={handleSave}>
+              {editingId ? "Save changes" : "Add variable"}
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </section>
   );
 }
@@ -1196,7 +1303,7 @@ function StringConfig({
         </p>
         {allowBlank && (
           <div className="flex items-center gap-2 pt-1">
-            <span className="text-xs text-muted-foreground">Blank weight</span>
+            <span className="text-xs text-muted-foreground">Leave blank on</span>
             <Input
               type="number"
               inputMode="numeric"
@@ -1206,7 +1313,7 @@ function StringConfig({
               onChange={(e) => onBlankWeightChange(e.target.value)}
               className="h-7 w-16 px-2 text-right tabular-nums text-xs"
             />
-            <span className="text-xs text-muted-foreground">%</span>
+            <span className="text-xs text-muted-foreground">% of responses</span>
           </div>
         )}
       </div>
@@ -1352,17 +1459,15 @@ function StringOptionsEditor({
           {options.map((o) => (
             <div key={o.id} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-sm">{o.text}</span>
-              <div className="flex items-center gap-1 shrink-0">
-                <Input
-                  type="number"
-                  inputMode="numeric"
+              <div className="flex shrink-0 items-center gap-1">
+                <WeightControl
+                  className="w-48"
                   value={o.weight}
-                  onChange={(e) => onWeightChange(o.id, e.target.value)}
-                  min={0}
-                  max={100}
-                  className="h-7 w-14 px-2 text-right tabular-nums text-xs"
+                  onChange={(v) => onWeightChange(o.id, String(v))}
+                  label={o.text}
+                  unit="%"
+                  compact
                 />
-                <span className="w-3 text-xs text-muted-foreground">%</span>
                 <button
                   type="button"
                   onClick={() => onRemove(o.id)}
@@ -1375,28 +1480,12 @@ function StringOptionsEditor({
             </div>
           ))}
 
-          {/* Sum + auto-balance */}
-          <div className="flex items-center justify-between pt-1">
-            <span
-              className={cn(
-                "text-[11px] tabular-nums font-medium",
-                optionSumOk ? "text-muted-foreground" : "text-warning",
-              )}
-            >
-              Total: {optionSum}%{!optionSumOk && " (should be 100%)"}
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 gap-1 px-2 text-[11px]"
-              onClick={onAutoBalance}
-              disabled={options.length === 0}
-            >
-              <Wand2 className="h-3 w-3" />
-              Auto-balance
-            </Button>
-          </div>
+          <WeightTotal
+            className="pt-1"
+            sum={optionSum}
+            onBalance={onAutoBalance}
+            balanceDisabled={options.length === 0}
+          />
         </div>
       )}
 
@@ -1666,5 +1755,158 @@ function PersonaFieldPicker({ value, onChange }: PersonaFieldPickerProps) {
         </p>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Variables that already exist on the survey in SurveySparrow
+// ---------------------------------------------------------------------------
+
+interface SurveyVariablesCardProps {
+  /** apiIdentifiers already in the draft (lower-case). */
+  addedIds: Set<string>;
+  onAdd: (v: SurveySparrowVariableSummary) => void;
+}
+
+/**
+ * Lists the variables SurveySparrow has for the selected survey, loaded when
+ * the survey was picked. Each one opens the form pre-filled with its name
+ * and type, so the person only has to say what values to use.
+ */
+function SurveyVariablesCard({ addedIds, onAdd }: SurveyVariablesCardProps) {
+  const surveyId = useSurveyStore((s) => s.selectedSurveyId);
+  const resource = useSurveyStore((s) => s.variables);
+  const openAssistant = useConfigureUi((s) => s.setAssistantOpen);
+
+  const list = resource.data ?? [];
+  const fillable = list.filter((v) => surveyVariableBlocked(v) === null);
+  const pending = fillable.filter((v) => !addedIds.has(v.name.toLowerCase()));
+
+  return (
+    <Card>
+      <CardContent className="space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="font-sans text-base font-semibold tracking-normal">
+              From this survey{" "}
+              {resource.status === "ok" && (
+                <span className="font-normal text-muted-foreground">({list.length})</span>
+              )}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Variables already set up on this survey in SurveySparrow. Add the ones
+              you want filled in, then say what values to use.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {pending.length > 0 && (
+              <Button type="button" variant="outline" size="sm" onClick={() => openAssistant(true)}>
+                <Sparkles />
+                Suggest values with AI
+              </Button>
+            )}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  disabled={surveyId === null || resource.status === "loading"}
+                  onClick={() => surveyId !== null && void loadSurveyVariables(surveyId)}
+                  aria-label="Reload variables from SurveySparrow"
+                >
+                  <RefreshCw className={cn("h-4 w-4", resource.status === "loading" && "animate-spin")} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reload from SurveySparrow</TooltipContent>
+            </Tooltip>
+          </div>
+        </div>
+
+        {(resource.status === "loading" || resource.status === "idle") && (
+          <div className="space-y-2" role="status" aria-label="Loading the survey's variables">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        )}
+
+        {resource.status === "error" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+            <span className="flex min-w-0 items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Couldn&apos;t load this survey&apos;s variables: {resource.error}. You can still add
+                variables yourself below.
+              </span>
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => surveyId !== null && void loadSurveyVariables(surveyId)}
+            >
+              Try again
+            </Button>
+          </div>
+        )}
+
+        {resource.status === "ok" && list.length === 0 && (
+          <p className="rounded-md border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">
+            This survey has no variables in SurveySparrow yet. Any you add below are
+            created there when you push.
+          </p>
+        )}
+
+        {resource.status === "ok" && list.length > 0 && (
+          <ul className="space-y-2">
+            {list.map((v) => {
+              const added = addedIds.has(v.name.toLowerCase());
+              const blocked = surveyVariableBlocked(v);
+              return (
+                <li
+                  key={v.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-background px-3 py-2.5"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium">
+                        {(v.label ?? "").trim() || humanizeIdentifier(v.name)}
+                      </span>
+                      <Badge variant="outline" className="font-mono text-[10px] tracking-wider">
+                        {v.name}
+                      </Badge>
+                      <TypeBadge type={v.personaBinding ? "PERSONA" : surveyVariableType(v)} />
+                    </div>
+                    {v.description ? (
+                      <p className="text-xs text-muted-foreground">{v.description}</p>
+                    ) : null}
+                  </div>
+                  {added ? (
+                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success">
+                      <Check className="h-4 w-4" />
+                      Added
+                    </span>
+                  ) : blocked ? (
+                    <span className="max-w-xs text-xs text-muted-foreground">{blocked}</span>
+                  ) : (
+                    <Button type="button" variant="outline" size="sm" onClick={() => onAdd(v)}>
+                      <Plus />
+                      Add and set values
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {resource.status === "ok" && resource.truncated && (
+          <p className="text-xs text-warning">
+            This survey has more variables than Plumage loads at once. Some are not shown.
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

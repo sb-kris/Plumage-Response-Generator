@@ -1,5 +1,6 @@
 "use client";
 
+import { WeightControl } from "@/components/generate/configure/shared/WeightControl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Cell,
@@ -33,8 +34,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -385,35 +384,14 @@ function PersonaRow({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Slider
-          value={[value]}
-          onValueChange={(values) => {
-            const v = values[0];
-            if (typeof v === "number") onSlider(v);
-          }}
-          min={0}
-          max={100}
-          step={1}
-          disabled={disabled}
-          rangeColor={meta.color}
-          aria-label={`${meta.label} percentage`}
-        />
-        <div className="flex items-center gap-1">
-          <Input
-            type="number"
-            inputMode="numeric"
-            value={value}
-            onChange={(e) => onInput(e.target.value)}
-            min={0}
-            max={100}
-            className="h-8 w-16 px-2 text-right tabular-nums"
-            disabled={disabled}
-            aria-label={`${meta.label} numeric value`}
-          />
-          <span className="text-xs text-muted-foreground">%</span>
-        </div>
-      </div>
+      <WeightControl
+        value={value}
+        onChange={onSlider}
+        label={meta.label}
+        unit="%"
+        color={meta.color}
+        disabled={disabled}
+      />
     </div>
   );
 }

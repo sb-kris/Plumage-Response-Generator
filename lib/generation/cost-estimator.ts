@@ -70,10 +70,14 @@ export interface CostEstimate {
 // When a model isn't listed, we fall back to PROVIDER_DEFAULT_SPEED below.
 const MODEL_SPEED_TPS: Record<string, number> = {
   // Anthropic
+  "claude-haiku-5-5": 150_000,
+  "claude-sonnet-5-5": 50_000,
   "claude-haiku-4-5-20251001": 150_000,
   "claude-sonnet-4-6": 50_000,
   "claude-opus-4-7": 20_000,
   // OpenAI
+  "gpt-6-luna": 150_000,
+  "gpt-6.1-terra": 90_000,
   "gpt-4o-mini": 120_000,
   "gpt-4o": 40_000,
   "gpt-4.1-mini": 130_000,
@@ -294,12 +298,12 @@ export const STANDARD_ALTERNATIVE_PAIRS: Array<{
   },
   {
     label: "Balanced (Haiku + Sonnet)",
-    personaModelId: "claude-haiku-4-5-20251001",
-    responseModelId: "claude-sonnet-4-6",
+    personaModelId: "claude-haiku-5-5",
+    responseModelId: "claude-sonnet-5-5",
   },
   {
     label: "Premium (Sonnet + Opus)",
-    personaModelId: "claude-sonnet-4-6",
+    personaModelId: "claude-sonnet-5-5",
     responseModelId: "claude-opus-4-7",
   },
 ];
@@ -334,8 +338,8 @@ export function computeSuggestion(
   if (isSonnet && responseCount >= 500 && estimate.totalCost !== null) {
     const personaModel = getModel(personaModelId);
     const altId = personaModel?.provider === "anthropic"
-      ? "claude-haiku-4-5-20251001"
-      : "gpt-4o-mini";
+      ? "claude-haiku-5-5"
+      : "gpt-6-luna";
     const alt = estimateCost({ ...input, responseModelId: altId });
     if (alt.totalCost !== null) {
       const delta = estimate.totalCost - alt.totalCost;
@@ -352,7 +356,7 @@ export function computeSuggestion(
 
   // Opus → suggest Sonnet
   if (isOpus && estimate.totalCost !== null) {
-    const alt = estimateCost({ ...input, responseModelId: "claude-sonnet-4-6" });
+    const alt = estimateCost({ ...input, responseModelId: "claude-sonnet-5-5" });
     if (alt.totalCost !== null) {
       const delta = estimate.totalCost - alt.totalCost;
       return {

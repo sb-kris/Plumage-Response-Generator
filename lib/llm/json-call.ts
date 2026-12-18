@@ -16,6 +16,7 @@
 //   - No prompts, keys, or raw bodies are logged. Errors include the upstream
 //     status + a short error message extracted from the body.
 
+import { usageFromAnthropic, usageFromGemini, usageFromOpenAI, type TokenUsage } from "./usage";
 import type { LLMProvider } from "./models";
 import { beginLog, finishLog } from "@/lib/server/api-log-buffer";
 
@@ -35,6 +36,9 @@ export interface LLMJsonInput {
    *  the "Custom model ID" sentinel. If provided, overrides `model` in the
    *  request body but `model` is preserved for error messages / logging. */
   upstreamModelId?: string;
+  /** Called once per billed reply with the token counts the provider
+   *  reported, so a run can add up what it actually cost. */
+  onUsage?: (usage: TokenUsage) => void;
 }
 
 export interface LLMJsonResult {
@@ -53,12 +57,20 @@ export interface LLMJsonResult {
   retryAfterMs?: number;
   /** True if the upstream rejected the call with a rate-limit error. */
   rateLimited?: boolean;
+  /** Token counts from the provider's reply, when it sent any. */
+  usage?: TokenUsage;
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_TOKENS = 8_000;
 
 export async function callLLMForJson(input: LLMJsonInput): Promise<LLMJsonResult> {
+  const result = await dispatchLLMCall(input);
+  if (result.usage) input.onUsage?.(result.usage);
+  return result;
+}
+
+async function dispatchLLMCall(input: LLMJsonInput): Promise<LLMJsonResult> {
   switch (input.provider) {
     case "anthropic":
       return callAnthropic(input);
@@ -89,12 +101,21 @@ export async function callLLMForJson(input: LLMJsonInput): Promise<LLMJsonResult
 // Anthropic — native Messages API (no JSON mode flag)
 // ===========================================================================
 
-async function callAnthropic(input: LLMJsonInput): Promise<LLMJsonResult> {
+// Models that take `output_config.effort` and think when it is not set
+// (Haiku 5.5, Sonnet 5.5, Opus 5.x). Older ids (4.x) are sent unchanged.
+const ANTHROPIC_EFFORT_MODEL_PATTERN = /^claude-(haiku|sonnet|opus)-5/i;
+
+async function callAnthropic(input: LLMJsonInput, dropEffort = false): Promise<LLMJsonResult> {
   const { signal, cleanup } = composeSignal(input);
   const endpoint = "https://api.anthropic.com/v1/messages";
   const requestBody = JSON.stringify({
     model: input.model,
     max_tokens: input.maxOutputTokens ?? DEFAULT_MAX_TOKENS,
+    // Claude 5.x models think by default, and thinking bills as output.
+    // Demo data is structured writing, not hard reasoning: keep it low.
+    ...(ANTHROPIC_EFFORT_MODEL_PATTERN.test(input.model) && !dropEffort
+      ? { output_config: { effort: "low" } }
+      : {}),
     system: input.systemPrompt,
     messages: [{ role: "user", content: input.userPrompt }],
   });
@@ -147,6 +168,21 @@ async function callAnthropic(input: LLMJsonInput): Promise<LLMJsonResult> {
   }
 
   if (!res.ok) {
+    if (
+      res.status === 400 &&
+      !dropEffort &&
+      ANTHROPIC_EFFORT_MODEL_PATTERN.test(input.model) &&
+      /output_config|\beffort\b/i.test(text)
+    ) {
+      finishLog({
+        id: logId,
+        httpStatus: res.status,
+        error: "Model rejected the effort setting. Retrying without it.",
+        responseHeaders: headersToRecord(res.headers),
+        responseBody: text,
+      });
+      return callAnthropic(input, true);
+    }
     const rateLimited = isRateLimited(res, text);
     const errorMsg = friendlyHttpError(
       "Anthropic",
@@ -195,7 +231,7 @@ async function callAnthropic(input: LLMJsonInput): Promise<LLMJsonResult> {
     responseHeaders: headersToRecord(res.headers),
     responseBody: text,
   });
-  return parseJsonOrError(rawText, res.status, "Anthropic");
+  return { ...parseJsonOrError(rawText, res.status, "Anthropic"), usage: usageFromAnthropic(envelope) };
 }
 
 function extractAnthropicText(envelope: unknown): string {
@@ -284,13 +320,42 @@ const OPENROUTER_CONFIG: OpenAICompatibleConfig = {
 // reasoning-tier releases without a code change.
 const REASONING_MODEL_PATTERN = /^(o\d|gpt-5|gpt-6)/i;
 
+// OpenAI's own GPT-6 ids only (not OpenRouter's "openai/gpt-6…" routes,
+// which may not accept the parameter).
+const OPENAI_EFFORT_MODEL_PATTERN = /^gpt-6/i;
+
 function tokenParamName(model: string): "max_tokens" | "max_completion_tokens" {
   return REASONING_MODEL_PATTERN.test(model) ? "max_completion_tokens" : "max_tokens";
+}
+
+/** Optional request fields a model may reject. On a 400 that names one,
+ *  the call is retried once without it, so a newly listed model that
+ *  doesn't take the field still works instead of failing every request. */
+interface DroppedParams {
+  jsonMode?: boolean;
+  effort?: boolean;
+}
+
+function paramToDrop(
+  errorBody: string,
+  dropped: DroppedParams,
+  sent: { effort: boolean; jsonMode: boolean },
+): DroppedParams | null {
+  const body = errorBody.toLowerCase();
+  // Only a field this request actually carried can be the one rejected.
+  if (sent.effort && !dropped.effort && /reasoning_effort|\beffort\b/.test(body)) {
+    return { ...dropped, effort: true };
+  }
+  if (sent.jsonMode && !dropped.jsonMode && /response_format|json_object/.test(body)) {
+    return { ...dropped, jsonMode: true };
+  }
+  return null;
 }
 
 async function callOpenAICompatible(
   input: LLMJsonInput,
   cfg: OpenAICompatibleConfig,
+  dropped: DroppedParams = {},
 ): Promise<LLMJsonResult> {
   const { signal, cleanup } = composeSignal(input);
   // OpenRouter custom-model-ID sentinel: the user picked "Custom model" in
@@ -300,7 +365,14 @@ async function callOpenAICompatible(
   const requestBody = JSON.stringify({
     model: upstreamModel,
     [tokenParam]: input.maxOutputTokens ?? DEFAULT_MAX_TOKENS,
-    ...(cfg.supportsJsonMode ? { response_format: { type: "json_object" } } : {}),
+    // GPT-6 models reason at "medium" unless told otherwise, and reasoning
+    // tokens bill as output. Low is plenty for demo data.
+    ...(OPENAI_EFFORT_MODEL_PATTERN.test(upstreamModel) && !dropped.effort
+      ? { reasoning_effort: "low" }
+      : {}),
+    ...(cfg.supportsJsonMode && !dropped.jsonMode
+      ? { response_format: { type: "json_object" } }
+      : {}),
     messages: [
       { role: "system", content: input.systemPrompt },
       { role: "user", content: input.userPrompt },
@@ -352,6 +424,23 @@ async function callOpenAICompatible(
   }
 
   if (!res.ok) {
+    const retryWithout =
+      res.status === 400
+        ? paramToDrop(text, dropped, {
+            effort: OPENAI_EFFORT_MODEL_PATTERN.test(upstreamModel) && !dropped.effort,
+            jsonMode: cfg.supportsJsonMode && !dropped.jsonMode,
+          })
+        : null;
+    if (retryWithout) {
+      finishLog({
+        id: logId,
+        httpStatus: res.status,
+        error: "Model rejected an optional parameter. Retrying without it.",
+        responseHeaders: headersToRecord(res.headers),
+        responseBody: text,
+      });
+      return callOpenAICompatible(input, cfg, retryWithout);
+    }
     const rateLimited = isRateLimited(res, text);
     const errorMsg = friendlyHttpError(
       cfg.label,
@@ -400,7 +489,7 @@ async function callOpenAICompatible(
     responseHeaders: headersToRecord(res.headers),
     responseBody: text,
   });
-  return parseJsonOrError(rawText, res.status, cfg.label);
+  return { ...parseJsonOrError(rawText, res.status, cfg.label), usage: usageFromOpenAI(envelope) };
 }
 
 function extractOpenAIText(envelope: unknown): string {
@@ -528,7 +617,7 @@ async function callGoogle(input: LLMJsonInput): Promise<LLMJsonResult> {
     responseHeaders: headersToRecord(res.headers),
     responseBody: text,
   });
-  return parseJsonOrError(rawText, res.status, "Google Gemini");
+  return { ...parseJsonOrError(rawText, res.status, "Google Gemini"), usage: usageFromGemini(envelope) };
 }
 
 function extractGeminiText(envelope: unknown): string {

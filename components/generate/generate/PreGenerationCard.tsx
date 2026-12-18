@@ -9,7 +9,6 @@ import { partitionQuestionsForGeneration } from "@/lib/surveysparrow/types";
 import { getModel, getProviderMeta } from "@/lib/llm/models";
 import { RunSizeInfo, RunSizeWarning } from "@/components/generate/shared/RunSizeHint";
 import { formatMinutes, formatUsd } from "@/lib/generation/cost-estimator";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -33,7 +32,7 @@ interface Props {
 }
 
 export function PreGenerationCard({ gen }: Props) {
-  const { start, canStart, reasonNotReady, estimate } = gen;
+  const { canStart, reasonNotReady, estimate } = gen;
   const status = useResponsesStore((s) => s.status);
   const error = useResponsesStore((s) => s.error);
   const skipPreview = useResponsesStore((s) => s.skipPreview);
@@ -62,7 +61,7 @@ export function PreGenerationCard({ gen }: Props) {
       : `${enabledLanguages.length} languages`;
 
   return (
-    <Card className="card-organic">
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
@@ -167,18 +166,11 @@ export function PreGenerationCard({ gen }: Props) {
 
         <RunSizeWarning count={personas.length} />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            onClick={() => void start()}
-            disabled={!canStart}
-            size="lg"
-            className="gap-2"
-          >
-            <Sparkles className="h-4 w-4" />
-            Generate {personas.length.toLocaleString()} responses
-          </Button>
+        {/* The Generate button is in the bar at the foot of the screen. */}
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          When this looks right, press Generate at the bottom of the screen.
           <RunSizeInfo />
-        </div>
+        </p>
       </CardContent>
     </Card>
   );

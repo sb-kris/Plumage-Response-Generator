@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenHeading } from "@/components/shell/ActionBar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Card,
@@ -192,14 +193,10 @@ export default function ApiLogsPage() {
 
   return (
     <div className="space-y-4">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">API logs</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          Every call made to your AI provider and SurveySparrow, plus calls to
-          this app&apos;s own API. Logs are kept in server memory (the counts
-          are shown below) and are cleared when the server restarts.
-        </p>
-      </header>
+      <ScreenHeading
+        title="Logs"
+        description="Every call Plumage makes to SurveySparrow and your AI provider. If a run fails, the exact error is here. Logs are kept in memory and clear when the server restarts."
+      />
 
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
@@ -283,7 +280,8 @@ export default function ApiLogsPage() {
                 placeholder="Search endpoint, error, label…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="h-7 w-56 text-xs"
+                aria-label="Search logs"
+                className="h-8 w-60 text-xs"
               />
             </div>
           </div>
@@ -378,9 +376,10 @@ function FilterChip({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
+        "rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "border-primary/50 bg-primary/10 text-primary"
           : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",

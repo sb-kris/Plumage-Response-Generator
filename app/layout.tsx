@@ -7,18 +7,27 @@ import { CursorAvatarTrail } from "@/components/effects/CursorAvatarTrail";
 import { ButtonClickListener } from "@/components/effects/ButtonClickListener";
 import "./globals.css";
 
-// Twigs (SurveySparrow's design system) type: DM Sans for UI and headings,
-// Roboto Mono for data, labels and code.
+// FintechX type: Inter for UI, Bricolage Grotesque for headings, Roboto Mono
+// for data, labels and code.
 //
 // Self-hosted (app/fonts, latin subset, variable weight) rather than
 // next/font/google: the Google loader fetches CSS at build time, and a bad
 // response on Vercel's builder failed the deploy with "Cannot read
 // properties of null (reading '1')". Local files make the build offline.
-const dmSans = localFont({
-  src: "./fonts/DMSans-latin-variable.woff2",
-  weight: "100 1000",
+const inter = localFont({
+  src: "./fonts/Inter-latin-variable.woff2",
+  weight: "100 900",
   style: "normal",
   variable: "--font-sans",
+  display: "swap",
+  fallback: ["system-ui", "Arial", "sans-serif"],
+});
+
+const bricolage = localFont({
+  src: "./fonts/BricolageGrotesque-latin-variable.woff2",
+  weight: "200 800",
+  style: "normal",
+  variable: "--font-display",
   display: "swap",
   fallback: ["system-ui", "Arial", "sans-serif"],
 });
@@ -43,7 +52,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1c1c" },
+    { media: "(prefers-color-scheme: dark)", color: "#111315" },
   ],
 };
 
@@ -56,7 +65,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${dmSans.variable} ${robotoMono.variable}`}
+      className={`${inter.variable} ${bricolage.variable} ${robotoMono.variable}`}
     >
       <body className="min-h-screen bg-background font-sans">
         <ThemeProvider

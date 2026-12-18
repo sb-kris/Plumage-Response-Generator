@@ -1,5 +1,6 @@
 "use client";
 
+import { ActualCost } from "@/components/generate/shared/ActualCost";
 import { RunSizeInfo, RunSizeWarning } from "@/components/generate/shared/RunSizeHint";
 import { useEffect, useMemo, useState } from "react";
 import { useGenerationStore } from "@/store/generation-store";
@@ -35,7 +36,10 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSynthesize, type SynthesizeHookState } from "./useSynthesize";
+import type { SynthesizeHookState } from "./useSynthesize";
+import { LAST_ESSENTIAL } from "@/lib/wizard/screens";
+import { useActiveRun, useRuns } from "@/components/shell/RunProvider";
+import { ActionBar, ScreenHeading } from "@/components/shell/ActionBar";
 import { PersonaTable } from "./PersonaTable";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { RotatingLoadingMessage } from "@/components/ui/RotatingLoadingMessage";
@@ -49,32 +53,53 @@ import { StaleRunAlert } from "../shared/StaleRunAlert";
 export function SynthesizeStep() {
   const status = usePersonasStore((s) => s.status);
   const personas = usePersonasStore((s) => s.personas);
-  const setStep = useWizardStore((s) => s.setStep);
+  const setScreen = useWizardStore((s) => s.setScreen);
+  const progress = usePersonasStore((s) => s.progress);
+  const plannedCount = useGenerationStore((s) => s.draft.timeRange.responseCount);
 
-  // CRITICAL: useSynthesize must be called HERE, not inside the child cards.
-  //
-  // The synthesis run's AbortController lives in this hook's `useRef`. If a
-  // child card called the hook, that card would unmount when the JSX swaps
-  // to a different card (e.g. running → complete), and the unmount-cleanup
-  // effect would abort the in-flight controller. By keeping the hook at
-  // the parent level, the AbortController survives card transitions and is
-  // only torn down when the user actually leaves the synthesize step.
-  const synth = useSynthesize();
+  // The synthesis hook (and its AbortController) lives in RunProvider, in
+  // the app layout, so the run survives card swaps here AND navigation to
+  // other screens or pages. Never call useSynthesize() in this file.
+  const { synth } = useRuns();
 
   return (
     <div className="space-y-4">
-      {/* Selected-survey breadcrumb (mirrors ConfigureStep's pattern) */}
-      <div className="flex items-center gap-2 text-sm">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setStep(2)}
-          className="h-8 -ml-2 gap-1 text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to configure
-        </Button>
-      </div>
+      <ScreenHeading
+        title="Personas"
+        description="Plumage creates the people who will answer the survey. Review them before generating responses."
+      />
+      <ActualCost />
+      {/* One primary action per state, always in the same place. */}
+      <ActionBar
+        back={{ label: "Configure", onClick: () => setScreen(LAST_ESSENTIAL) }}
+        status={
+          status === "running"
+            ? `Creating personas: ${progress.completed.toLocaleString()} of ${progress.total.toLocaleString()}`
+            : status === "complete" && personas.length > 0
+              ? `${personas.length.toLocaleString()} personas ready.`
+              : personas.length > 0
+                ? "The last run stopped early. Choose what to do with the personas so far."
+                : synth.canStart
+                  ? "Nothing is sent to SurveySparrow yet."
+                  : "Can't create personas yet. The reason is shown above."
+        }
+      >
+        {status === "running" ? (
+          <Button variant="outline" onClick={synth.cancel}>
+            Cancel
+          </Button>
+        ) : status === "complete" && personas.length > 0 ? (
+          <Button onClick={() => setScreen("generate.run")}>
+            Continue to generate
+            <ArrowRight />
+          </Button>
+        ) : personas.length > 0 ? null : (
+          <Button onClick={() => void synth.start()} disabled={!synth.canStart}>
+            <Sparkles />
+            Create {plannedCount.toLocaleString()} personas
+          </Button>
+        )}
+      </ActionBar>
 
       <StaleRunAlert scope="personas" />
 
@@ -120,7 +145,7 @@ function PreSynthesisCard({ synth }: { synth: SynthesizeHookState }) {
         <CardHeader>
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
-            <CardTitle>Ready to synthesize personas</CardTitle>
+            <CardTitle>Ready to create personas</CardTitle>
           </div>
           <CardDescription>
             This step only creates persona profiles. Nothing is sent to SurveySparrow yet.
@@ -151,7 +176,7 @@ function PreSynthesisCard({ synth }: { synth: SynthesizeHookState }) {
               <AlertDescription>
                 A sentence or two about the company, its customers and what the demo
                 should show makes personas and answers much more specific. Click{" "}
-                <strong>Back to configure</strong> and fill in Use case context, or use
+                <strong>Configure</strong> (bottom left) and fill in Use case context, or use
                 AI Setup to draft it.
               </AlertDescription>
             </Alert>
@@ -236,7 +261,7 @@ function PreSynthesisCard({ synth }: { synth: SynthesizeHookState }) {
           {!canStart && reasonNotReady && (
             <Alert variant="warning">
               <ShieldAlert className="h-4 w-4" />
-              <AlertTitle>Can&apos;t start synthesis yet</AlertTitle>
+              <AlertTitle>Can&apos;t create personas yet</AlertTitle>
               <AlertDescription>{reasonNotReady}</AlertDescription>
             </Alert>
           )}
@@ -253,18 +278,11 @@ function PreSynthesisCard({ synth }: { synth: SynthesizeHookState }) {
 
           <RunSizeWarning count={responseCount} />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              onClick={() => void start()}
-              disabled={!canStart}
-              size="lg"
-              className="gap-2"
-            >
-              <Sparkles className="h-4 w-4" />
-              Synthesize {responseCount.toLocaleString()} personas
-            </Button>
+          {/* The Create button is in the bar at the foot of the screen. */}
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            When this looks right, press Create personas at the bottom of the screen.
             <RunSizeInfo />
-          </div>
+          </p>
         </CardContent>
       </Card>
     </div>
@@ -291,7 +309,7 @@ function RunningCard({ synth }: { synth: SynthesizeHookState }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          <CardTitle>Synthesizing personas…</CardTitle>
+          <CardTitle>Creating personas…</CardTitle>
         </div>
         <CardDescription>
           <RotatingLoadingMessage pool={PERSONA_SYNTHESIS_MESSAGES} />
@@ -344,12 +362,7 @@ function RunningCard({ synth }: { synth: SynthesizeHookState }) {
           </Alert>
         )}
 
-        <div>
-          <Button variant="outline" size="sm" onClick={cancel} className="gap-1.5">
-            <X className="h-3.5 w-3.5" />
-            Cancel synthesis
-          </Button>
-        </div>
+        {/* Cancel is in the bar at the foot of the screen. */}
       </CardContent>
     </Card>
   );
@@ -398,10 +411,16 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
   const draft = useGenerationStore((s) => s.draft);
   const selectedSurveyId = useSurveyStore((s) => s.selectedSurveyId);
   const reset = usePersonasStore((s) => s.reset);
-  const setStep = useWizardStore((s) => s.setStep);
+  const setScreen = useWizardStore((s) => s.setScreen);
   const { start } = synth;
 
   const isPartial = status !== "complete";
+
+  // Runs survive screen changes, so a generation or push can be in flight
+  // while this screen is open. Replacing or discarding the personas under
+  // it would orphan the run (still billing, no way to reach Cancel).
+  const activeRun = useActiveRun();
+  const downstreamBusy = activeRun?.kind === "responses" || activeRun?.kind === "push";
 
   // Re-hash so we can flip status to "complete" when accepting partials.
   function handleAcceptPartial() {
@@ -433,7 +452,7 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
 
   return (
     <div className="space-y-4">
-      <Card className="card-organic-static">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
             {isPartial ? (
@@ -443,13 +462,13 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
             )}
             <CardTitle>
               <AnimatedNumber value={total} />{" "}
-              {isPartial ? "personas saved (run incomplete)" : "personas synthesized"}
+              {isPartial ? "personas saved (run incomplete)" : "personas created"}
             </CardTitle>
           </div>
           <CardDescription>
             {isPartial
-              ? "The last run didn't finish. You can keep the personas that were saved or re-synthesize from scratch."
-              : "Check the breakdown below. Continue to generate responses, or re-synthesize for a different mix."}
+              ? "The last run didn't finish. You can keep the personas that were saved or create them again from scratch."
+              : "Check the breakdown below. Continue to generate responses, or create them again for a different mix."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -469,7 +488,7 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
                 <p className="text-xs">
                   {total.toLocaleString()} personas were saved. Click{" "}
                   <span className="font-medium">Use these personas</span> to keep them
-                  and continue, or <span className="font-medium">Re-synthesize</span>{" "}
+                  and continue, or <span className="font-medium">Create again</span>{" "}
                   for a fresh run.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -485,7 +504,7 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
           {/* Stat grid — alternating organic / mirror corners create rhythm */}
           <div className="grid gap-3 sm:grid-cols-3">
             <StatTile
-              className="card-organic-static"
+             
               title="Sentiment"
               primaryNode={
                 <span className="flex items-baseline gap-1">
@@ -499,7 +518,7 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
               secondary={`Promoter ${promoterPct}% · Passive ${passivePct}% · Detractor ${detractorPct}%`}
             />
             <StatTile
-              className="card-organic-static-mirror"
+             
               title="Languages"
               primaryNode={
                 <span>
@@ -516,7 +535,7 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
               }
             />
             <StatTile
-              className="card-organic-static"
+             
               title="Top concerns"
               primary={summary.topConcerns[0]?.concern ?? "—"}
               secondary={
@@ -548,19 +567,10 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
           <PersonaTable personas={personas} />
 
           <div className="flex flex-wrap gap-2 pt-2">
-            {!isPartial && (
-              // Only show "Continue" once status === "complete". Partial
-              // personas must be explicitly accepted via the alert above
-              // first — otherwise downstream gates fail with a confusing
-              // "Synthesize first" message.
-              <Button size="lg" onClick={() => setStep(4)} className="gap-2">
-                Continue to generate responses
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            )}
             <Button
               variant={isPartial ? "default" : "outline"}
               size="lg"
+              disabled={downstreamBusy}
               onClick={() => {
                 // Cascade reset — partial responses for the OLD persona set
                 // would otherwise become orphaned (pointing at IDs that no
@@ -572,11 +582,12 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
               className="gap-2"
             >
               <RefreshCw className="h-4 w-4" />
-              Re-synthesize
+              Create again
             </Button>
             <Button
               variant="ghost"
               size="lg"
+              disabled={downstreamBusy}
               onClick={() => {
                 useResponsesStore.getState().reset();
                 reset();
@@ -585,6 +596,12 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
               Discard personas
             </Button>
           </div>
+          {downstreamBusy && (
+            <p className="text-xs text-muted-foreground">
+              Responses are being {activeRun?.kind === "push" ? "pushed" : "generated"} from
+              these personas. Cancel that run on Generate &amp; push before changing them.
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

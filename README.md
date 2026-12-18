@@ -141,7 +141,6 @@ components/
   generate/
     SurveySelector.tsx                   # cmdk-powered combobox over /v3/surveys
     QuestionPreview.tsx                  # Accordion preview with cache + refresh
-    StepNav.tsx                          # 4-step wizard nav (Phase 3a)
     configure/                           # Phase 3a — configure step
       ConfigureStep.tsx                  # Two-pane layout (rail + content + cost)
       ContextSection.tsx                 # Use case textarea (3a)
@@ -153,11 +152,8 @@ components/
       ProfileBar.tsx                     # Loaded-profile chip + Save/Load/etc
       SaveProfileDialog.tsx
       LoadProfileDialog.tsx
-      SectionAnchorRail.tsx              # Sticky left rail with scroll-spy
       CostEstimatorPanel.tsx             # Preliminary placeholder for 3h
   shared/
-    AppHeader.tsx                        # Wordmark, nav links, status bar, theme controls
-    NavLinks.tsx                         # Setup / Generate (Generate gated on connections)
     ConnectionStatusBar.tsx              # Two status pills with relative-time freshness
     ApiKeyInput.tsx
     ThemeToggle.tsx

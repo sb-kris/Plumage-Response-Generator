@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { ActualCost } from "@/components/generate/shared/ActualCost";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { useResponsesStore } from "@/store/responses-store";
+import { usePersonasStore } from "@/store/personas-store";
 import { useWizardStore } from "@/store/wizard-store";
+import { useRuns } from "@/components/shell/RunProvider";
+import { ActionBar, ScreenHeading } from "@/components/shell/ActionBar";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import { useGenerateResponses } from "./useGenerateResponses";
-import { usePushResponses } from "./usePushResponses";
-import { useSleepResilience } from "./useSleepResilience";
+import { Card, CardContent } from "@/components/ui/card";
+import type { GenerateScreenId } from "@/lib/wizard/screens";
 import { PreGenerationCard } from "./PreGenerationCard";
 import { GeneratingCard } from "./GeneratingCard";
 import { BasicPreviewCard } from "./BasicPreviewCard";
@@ -16,120 +20,273 @@ import { RecoveryCard } from "./RecoveryCard";
 import { DebugPanel } from "./DebugPanel";
 import { StaleRunAlert } from "../shared/StaleRunAlert";
 
-// Step 4 — Generate & Push.
+// Step 4, as three screens the left pane lists:
 //
-//   State A: Pre-generation summary    ← PreGenerationCard
-//   State B: Generating responses      ← GeneratingCard
-//   State C: Preview                   ← BasicPreviewCard
-//   State D: Pushing to SS             ← PushToSurveySparrowCard (running)
-//   State E: Push complete             ← PushToSurveySparrowCard (complete)
+//   generate.run      before / during generation, and recovery of a
+//                     partial run            PreGenerationCard, GeneratingCard,
+//                                            RecoveryCard
+//   generate.preview  the finished responses BasicPreviewCard
+//   generate.push     confirm, progress, result  PushToSurveySparrowCard
 //
-// CRITICAL: both hooks are called HERE (the parent) so their AbortControllers
-// survive card transitions — avoids the instant-cancel bug from Phase 4.
+// Which screen shows is the wizard store's `screen` (so it is in the URL,
+// the pane and the Back button), not local state. Preview and Push are
+// locked until a complete response set exists (lib/wizard/screens.ts).
 //
-// Push-view navigation:
-//   - "Push to SurveySparrow" button sets `inPushView = true`.
-//   - "Back to preview" sets `inPushView = false` (only allowed when not running).
-//   - If a push is already running or complete when the user clicks Push, they
-//     land in the push card immediately without restarting the job.
+// The generation and push hooks (and their AbortControllers) live in
+// RunProvider, in the app layout, so runs survive screen changes and
+// navigation. Never call the hooks here.
 
-export function GenerateAndPushStep() {
+const HEADINGS: Record<GenerateScreenId, { title: string; description: string; n: number }> = {
+  "generate.run": {
+    n: 1,
+    title: "Generate responses",
+    description:
+      "Plumage writes each persona's answers to the whole survey. Nothing is sent to SurveySparrow on this screen.",
+  },
+  "generate.preview": {
+    n: 2,
+    title: "Preview",
+    description:
+      "Check the responses before anything is sent. You can export them, regenerate, or go on to push.",
+  },
+  "generate.push": {
+    n: 3,
+    title: "Push to SurveySparrow",
+    description:
+      "Send the responses to your survey. You confirm first, and you can watch each batch go.",
+  },
+};
+
+export function GenerateAndPushStep({ screen }: { screen: GenerateScreenId }) {
   const status = useResponsesStore((s) => s.status);
-  const responses = useResponsesStore((s) => s.responses);
+  const responseCount = useResponsesStore((s) => s.responses.length);
+  const progress = useResponsesStore((s) => s.progress);
   const pushStatus = useResponsesStore((s) => s.pushStatus);
+  const pushProgress = useResponsesStore((s) => s.pushProgress);
   const skipPreview = useResponsesStore((s) => s.skipPreview);
-  const setStep = useWizardStore((s) => s.setStep);
+  const personaCount = usePersonasStore((s) => s.personas.length);
+  const setScreen = useWizardStore((s) => s.setScreen);
+  const { gen, push: pushHook } = useRuns();
 
-  const gen = useGenerateResponses();
-  const pushHook = usePushResponses();
+  const ready = status === "complete" && responseCount > 0;
+  // Partial responses from a run that stopped (interrupted, failed,
+  // cancelled): the person chooses to resume, keep, or discard.
+  const showRecovery = responseCount > 0 && status !== "running" && status !== "complete";
 
-  // Hold a screen wake lock while any LLM call is in flight (generation OR push).
-  // The hook also shows a tab-hidden toast warning. See useSleepResilience.ts for
-  // the localhost laptop-sleep limitation note.
-  useSleepResilience(status === "running" || pushStatus === "running");
+  // When generation finishes while the person is watching it, move them on
+  // (to Preview, or straight to Push with "skip preview") and say so.
+  // Not on mount: returning to this screen with finished responses shows
+  // the "ready" card instead of bouncing the person somewhere else.
+  // Skip-preview opens the push confirmation once, on the hand-off from a
+  // finished run. Not on every later visit to the Push screen.
+  const [autoPush, setAutoPush] = useState(false);
+  useEffect(() => {
+    if (screen !== "generate.push") setAutoPush(false);
+  }, [screen]);
 
-  // Local flag: user has navigated into the push view.
-  // Separate from `pushStatus` so "Push to SurveySparrow" navigates to the
-  // push card even when pushStatus is still "idle" (user confirms before push).
-  const [inPushView, setInPushView] = useState(false);
+  const prevStatus = useRef(status);
+  useEffect(() => {
+    const was = prevStatus.current;
+    prevStatus.current = status;
+    if (was !== "running" || status !== "complete" || responseCount === 0) return;
+    if (screen !== "generate.run") return;
+    const next: GenerateScreenId = skipPreview ? "generate.push" : "generate.preview";
+    if (skipPreview) setAutoPush(true);
+    setScreen(next);
+    toast.success(`${responseCount.toLocaleString()} responses generated`, {
+      description: skipPreview
+        ? "Skipped the preview. Confirm the push when you're ready."
+        : "Here's the preview. Nothing has been sent yet.",
+    });
+  }, [status, responseCount, screen, skipPreview, setScreen]);
 
-  const handleEnterPush = () => {
-    setInPushView(true);
-  };
-
-  const handleBackToPreview = () => {
-    // PREVIOUSLY this bailed out while a push was running, trapping the
-    // user on the push card until completion. But the push hook lives
-    // on this parent — it keeps running regardless of which card the
-    // child renders. Allowing back-nav during push lets the user
-    // inspect / verify responses in the preview while the push proceeds
-    // in the background. Push results / status are NOT reset; if the
-    // push completes while the user is in preview, the success banner
-    // appears there automatically.
-    setInPushView(false);
-  };
-
-  // `inPushView` is the source of truth — it's set true when the user
-  // clicks Push, and false when they click Back-to-preview. We deliberately
-  // do NOT include `pushStatus === "running"` here: that would force the
-  // user back onto the push card even after they've navigated away to
-  // inspect responses. The push hook is owned by this parent and keeps
-  // running regardless of which child card is rendered.
-  const showPushCard =
-    inPushView ||
-    // Skip-preview: jump straight to push after generation finishes.
-    (status === "complete" && responses.length > 0 && skipPreview && pushStatus === "idle");
-
-  const showPreview = status === "complete" && responses.length > 0 && !showPushCard;
-
-  // Phase 7a — show recovery card when there are partial responses and the
-  // run isn't running or complete (interrupted, errored, or aborted).
-  // Hide once the user picks "Use partial" (status flips to complete) or
-  // "Discard" (responses array empties).
-  const showRecovery =
-    responses.length > 0 &&
-    status !== "running" &&
-    status !== "complete";
+  const heading = HEADINGS[screen];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 text-sm">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setStep(3)}
-          className="h-8 -ml-2 gap-1 text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to personas
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <ScreenHeading
+        title={heading.title}
+        description={heading.description}
+        eyebrow={`Generate & push · Step ${heading.n} of 3`}
+      />
+      {/* What the run has really cost so far, from the provider's own counts. */}
+      <ActualCost />
 
       {/* Survey-mismatch guard. Responses for another survey block the push;
           before any responses exist, flag personas built for another survey. */}
       <StaleRunAlert scope="responses" />
-      {responses.length === 0 && <StaleRunAlert scope="personas" />}
+      {responseCount === 0 && <StaleRunAlert scope="personas" />}
 
-      {status === "running" ? (
-        <GeneratingCard gen={gen} />
-      ) : showRecovery ? (
-        <RecoveryCard gen={gen} />
-      ) : showPushCard ? (
-        <PushToSurveySparrowCard
-          pushHook={pushHook}
-          onBack={handleBackToPreview}
-          autoStart={skipPreview && pushStatus === "idle"}
-        />
-      ) : showPreview ? (
-        <BasicPreviewCard gen={gen} onPush={handleEnterPush} />
-      ) : (
-        <PreGenerationCard gen={gen} />
+      {screen === "generate.run" && (
+        <>
+          {status === "running" ? (
+            <GeneratingCard gen={gen} />
+          ) : showRecovery ? (
+            <RecoveryCard gen={gen} />
+          ) : ready ? (
+            <ReadyCard
+              count={responseCount}
+              pushed={pushStatus === "complete"}
+              onPreview={() => setScreen("generate.preview")}
+            />
+          ) : (
+            <PreGenerationCard gen={gen} />
+          )}
+          <ActionBar
+            back={{ label: "Personas", onClick: () => setScreen("personas") }}
+            status={
+              status === "running" ? (
+                <RunStatus
+                  label="Generating"
+                  completed={progress.completed}
+                  total={progress.total}
+                />
+              ) : ready ? (
+                `${responseCount.toLocaleString()} responses ready.`
+              ) : showRecovery ? (
+                "This run stopped early. Choose what to do with the responses so far."
+              ) : gen.canStart ? (
+                "Nothing is sent to SurveySparrow yet."
+              ) : (
+                "Can't generate yet. The reason is shown above."
+              )
+            }
+          >
+            {status === "running" ? (
+              <Button variant="outline" onClick={gen.cancel}>
+                Cancel
+              </Button>
+            ) : ready ? (
+              <Button onClick={() => setScreen("generate.preview")}>
+                View preview
+                <ArrowRight />
+              </Button>
+            ) : showRecovery ? null : (
+              <Button onClick={() => void gen.start()} disabled={!gen.canStart}>
+                <Sparkles />
+                Generate {personaCount.toLocaleString()} responses
+              </Button>
+            )}
+          </ActionBar>
+        </>
       )}
 
-      {/* Phase 7d — live observability panel. Persists across all state
-          transitions (running → recovery → preview → push) so debug events
-          and post-mortem metrics are always accessible. Hidden when empty. */}
-      <DebugPanel />
+      {screen === "generate.preview" && (
+        <>
+          <BasicPreviewCard gen={gen} onPush={() => setScreen("generate.push")} />
+          <ActionBar
+            back={{ label: "Generate", onClick: () => setScreen("generate.run") }}
+            status={
+              pushStatus === "running" ? (
+                <RunStatus
+                  label="Pushing"
+                  completed={pushProgress.pushed + pushProgress.failed}
+                  total={pushProgress.total}
+                />
+              ) : pushStatus === "complete" ? (
+                "These responses have been pushed."
+              ) : (
+                `${responseCount.toLocaleString()} responses. Nothing has been sent yet.`
+              )
+            }
+          >
+            <Button onClick={() => setScreen("generate.push")}>
+              {pushStatus === "idle" ? "Continue to push" : "View push"}
+              <ArrowRight />
+            </Button>
+          </ActionBar>
+        </>
+      )}
+
+      {screen === "generate.push" && (
+        <>
+          <PushToSurveySparrowCard
+            pushHook={pushHook}
+            onBack={() => setScreen("generate.preview")}
+            autoStart={autoPush && pushStatus === "idle"}
+          />
+          <ActionBar
+            back={{ label: "Preview", onClick: () => setScreen("generate.preview") }}
+            status={
+              pushStatus === "running" ? (
+                <RunStatus
+                  label="Pushing"
+                  completed={pushProgress.pushed + pushProgress.failed}
+                  total={pushProgress.total}
+                />
+              ) : pushStatus === "complete" ? (
+                "Push finished. The results are above."
+              ) : (
+                "Nothing is sent until you confirm."
+              )
+            }
+          />
+        </>
+      )}
+
+      {/* Live observability panel, collapsed at the foot of the screen. The
+          Push card carries its own, so it is not repeated on that screen. */}
+      {screen !== "generate.push" && <DebugPanel />}
     </div>
+  );
+}
+
+/** Progress in the bottom bar while a job runs. */
+function RunStatus({
+  label,
+  completed,
+  total,
+}: {
+  label: string;
+  completed: number;
+  total: number;
+}) {
+  const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+  return (
+    <span role="status" aria-live="off" className="flex items-center gap-3">
+      <span className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-muted sm:w-40">
+        <span
+          className="block h-full rounded-full bg-primary transition-[width] duration-500"
+          style={{ width: `${Math.max(3, pct)}%` }}
+        />
+      </span>
+      <span className="tabular-nums text-foreground">
+        {label} {completed.toLocaleString()} of {total.toLocaleString()}
+      </span>
+    </span>
+  );
+}
+
+/** Generate screen when a finished set already exists. */
+function ReadyCard({
+  count,
+  pushed,
+  onPreview,
+}: {
+  count: number;
+  pushed: boolean;
+  onPreview: () => void;
+}) {
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
+          <div className="space-y-1">
+            <h2 className="font-sans text-base font-semibold tracking-normal">
+              {count.toLocaleString()} responses generated
+            </h2>
+            <p className="max-w-xl text-sm text-muted-foreground">
+              {pushed
+                ? "They have been pushed to SurveySparrow. Open the preview to look at them again, export them, or regenerate."
+                : "Nothing has been sent yet. Open the preview to check them, export them, or regenerate with different settings."}
+            </p>
+          </div>
+        </div>
+        <Button variant="outline" onClick={onPreview}>
+          Open preview
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

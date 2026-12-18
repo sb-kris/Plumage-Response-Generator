@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSetupStore } from "@/store/setup-store";
 import { useSurveyStore } from "@/store/survey-store";
-import { loggedFetch } from "@/store/api-logs-store";
+import { loadSurveys } from "@/components/generate/shared/useSurveyLoaders";
 import type { Survey } from "@/lib/surveysparrow/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,74 +44,13 @@ interface FetchSurveysResponse {
 }
 
 export function SurveySelector() {
-  const ssRegion = useSetupStore((s) => s.surveySparrow.region);
-  const ssApiKey = useSetupStore((s) => s.surveySparrow.apiKey);
-
   const surveys = useSurveyStore((s) => s.surveys);
-  const setSurveys = useSurveyStore((s) => s.setSurveys);
   const selectedSurveyId = useSurveyStore((s) => s.selectedSurveyId);
   const selectSurvey = useSurveyStore((s) => s.selectSurvey);
 
   const [open, setOpen] = useState(false);
-  // Renamed from `hiddenConversational` — the server filter now also drops
-  // SocialListening surveys (and any future unsupported types), so the
-  // count is generic. UI copy below matches.
-  const [hiddenUnsupported, setHiddenUnsupported] = useState(0);
-  const fetchedOnceRef = useRef(false);
-
-  // Auto-fetch on mount, once.
-  useEffect(() => {
-    if (fetchedOnceRef.current) return;
-    if (surveys.status === "ok" || surveys.status === "loading") return;
-    fetchedOnceRef.current = true;
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function load() {
-    setSurveys({ status: "loading", error: null });
-    try {
-      const res = await loggedFetch(
-        "/api/surveysparrow/surveys",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ region: ssRegion, apiKey: ssApiKey }),
-        },
-        { kind: "internal", provider: "plumage", contextLabel: "list-surveys" },
-      );
-      const json = (await res.json()) as FetchSurveysResponse;
-      if (!json.ok) {
-        setSurveys({
-          status: "error",
-          error: json.error ?? `Failed to load surveys (HTTP ${res.status})`,
-          data: null,
-          fetchedAt: null,
-        });
-        toast.error("Failed to load surveys", {
-          description: json.error ?? "Unknown error",
-        });
-        return;
-      }
-      setSurveys({
-        status: "ok",
-        data: json.surveys ?? [],
-        truncated: json.truncated,
-        fetchedAt: Date.now(),
-        error: null,
-      });
-      setHiddenUnsupported(json.hiddenCount ?? 0);
-      if (json.truncated) {
-        toast.warning("Not all surveys loaded", {
-          description: `Plumage hit its page limit and is showing ${json.count} surveys. Archive old surveys in SurveySparrow to see the rest.`,
-        });
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Network error";
-      setSurveys({ status: "error", error: msg, data: null, fetchedAt: null });
-      toast.error("Network error loading surveys", { description: msg });
-    }
-  }
+  const hiddenUnsupported = useSurveyStore((s) => s.surveysHiddenCount);
+  const load = loadSurveys;
 
   const selectedSurvey = useMemo(
     () => surveys.data?.find((s) => s.id === selectedSurveyId) ?? null,
@@ -180,7 +119,7 @@ export function SurveySelector() {
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="h-auto w-full justify-between py-3 text-left"
+            className="h-auto w-full justify-between rounded-md px-4 py-3 text-left font-medium"
           >
             {selectedSurvey ? (
               <SelectedSurveyDisplay survey={selectedSurvey} />
