@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
-  ArrowLeft,
   CheckCircle2,
   Info,
   Loader2,
@@ -23,7 +22,6 @@ import {
   Send,
   ShieldAlert,
   X,
-  XCircle,
 } from "lucide-react";
 import type { PushResponsesHookState } from "./usePushResponses";
 import { DebugPanel } from "./DebugPanel";
@@ -43,11 +41,10 @@ import { SpeakerButton } from "@/components/shared/SpeakerButton";
 
 interface Props {
   pushHook: PushResponsesHookState;
-  onBack: () => void;
   autoStart?: boolean;
 }
 
-export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) {
+export function PushToSurveySparrowCard({ pushHook, autoStart }: Props) {
   const pushStatus = useResponsesStore((s) => s.pushStatus);
   const pushProgress = useResponsesStore((s) => s.pushProgress);
   const pushPhase = useResponsesStore((s) => s.pushPhase);
@@ -176,7 +173,7 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
               </AlertTitle>
               <AlertDescription className="text-xs">
                 They will still be pushed, but some answers may be missing.
-                Click Back to preview to see which personas are affected.
+                The preview shows which personas are affected.
               </AlertDescription>
             </Alert>
           )}
@@ -190,9 +187,6 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
             >
               <Send className="h-4 w-4" />
               Push {toSendCount.toLocaleString()} response{toSendCount === 1 ? "" : "s"}…
-            </Button>
-            <Button variant="outline" size="lg" onClick={onBack} className="gap-2">
-              Back to preview
             </Button>
           </div>
         </CardContent>
@@ -356,21 +350,6 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
                 <X className="h-3.5 w-3.5" />
                 Cancel push
               </Button>
-              {/* Back-to-preview while pushing — the push hook lives on the
-                  parent and continues in the background, so the user can
-                  inspect / verify responses without halting delivery. The
-                  push card auto-returns via the Push button when they want
-                  to watch progress again. */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onBack}
-                className="gap-1.5"
-                title="The push keeps running in the background. Click View push progress to come back here."
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to preview
-              </Button>
             </>
           )}
           {pushRestored && wasCancelled && (
@@ -415,12 +394,6 @@ export function PushToSurveySparrowCard({ pushHook, onBack, autoStart }: Props) 
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Push another copy…
-            </Button>
-          )}
-          {isComplete && (
-            <Button variant="outline" size="sm" onClick={onBack} className="gap-1.5">
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to preview
             </Button>
           )}
         </div>

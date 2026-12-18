@@ -252,7 +252,7 @@ export function HowItWorks() {
             {/* Sample screen in a small window frame. The title bar says it's
                 an example, so nothing floats over the content. */}
             <figure className="overflow-hidden rounded-lg border bg-background">
-              <figcaption className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-[11px] text-muted-foreground">
+              <figcaption className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
                 <span aria-hidden className="flex gap-1">
                   <span className="h-2 w-2 rounded-full bg-border" />
                   <span className="h-2 w-2 rounded-full bg-border" />
@@ -371,7 +371,7 @@ function SurveyPreview() {
               {i + 1}
             </span>
             <span className="min-w-0 flex-1 truncate">{q.text}</span>
-            <Badge variant="outline" className="shrink-0 text-[11px] font-normal">
+            <Badge variant="outline" className="shrink-0 text-xs font-normal">
               {q.type}
             </Badge>
           </li>
@@ -422,7 +422,7 @@ function GeneratePreview() {
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">Priya Raman</span>
-            <Badge variant="success" className="text-[11px]">Promoter</Badge>
+            <Badge variant="success" className="text-xs">Promoter</Badge>
           </div>
           <div className="text-xs text-muted-foreground">Austin, United States · Mobile</div>
           <div className="text-xs text-muted-foreground">

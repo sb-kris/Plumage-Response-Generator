@@ -57,10 +57,10 @@ export function PlayheadCard({ response, persona, playheadPct }: Props) {
                   loading="eager"
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-medium leading-tight">
+                  <div className="truncate text-sm font-medium leading-tight">
                     {response.personaName}
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className="font-mono tabular-nums">
                       {formatTime(response.generatedAt)}
                     </span>
@@ -157,7 +157,7 @@ function SentimentBadge({
   const label =
     sentiment === "promoter" ? "Promoter" : sentiment === "detractor" ? "Detractor" : "Passive";
   return (
-    <Badge variant={variant} className="text-[9px] leading-none">
+    <Badge variant={variant} className="text-xs leading-none">
       {label}
     </Badge>
   );

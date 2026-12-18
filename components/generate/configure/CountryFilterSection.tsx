@@ -113,7 +113,7 @@ export function CountryFilterSection() {
           ) : (
             /* Populated state */
             <div className="space-y-3">
-              <div className="flex justify-end gap-3 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <div className="flex justify-end gap-3 text-xs uppercase tracking-wide text-muted-foreground">
                 <span>Weight</span>
                 <span className="mr-10 w-12 text-right">Share</span>
               </div>
@@ -189,7 +189,7 @@ function CountryRow({
       <Button
         variant="ghost"
         size="icon"
-        className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
         onClick={onRemove}
         aria-label={`Remove ${entry.name}`}
       >

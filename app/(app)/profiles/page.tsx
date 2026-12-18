@@ -249,7 +249,7 @@ function ProfileRow({
         <div className="truncate font-medium" title={summary.name}>
           {summary.name}
         </div>
-        <div className="mt-0.5 text-[13px] text-muted-foreground">
+        <div className="mt-0.5 text-sm text-muted-foreground">
           Updated {formatRelativeDate(summary.updatedAt)} · created{" "}
           {formatRelativeDate(summary.createdAt)}
         </div>

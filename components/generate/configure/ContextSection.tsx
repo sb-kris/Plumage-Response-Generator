@@ -186,7 +186,7 @@ function PurposePicker({
               aria-checked={isSelected}
               onClick={() => onSelect(isSelected ? undefined : id)}
               className={cn(
-                "inline-flex items-center rounded-full border px-3 py-1 text-xs transition-colors",
+                "inline-flex h-8 items-center rounded-full border px-3 text-xs transition-colors",
                 isSelected
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",

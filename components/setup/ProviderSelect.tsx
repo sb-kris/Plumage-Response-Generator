@@ -58,7 +58,7 @@ export function ProviderSelect({ id, value, onChange, disabled }: ProviderSelect
             {value === RECOMMENDED_PROVIDER && (
               <Badge
                 variant="success"
-                className="h-4 shrink-0 gap-0.5 px-1.5 text-[10px] font-medium leading-none"
+                className="h-5 shrink-0 gap-0.5 px-1.5 text-xs font-medium leading-none"
               >
                 <Sparkles className="h-2.5 w-2.5" />
                 Recommended
@@ -96,7 +96,7 @@ function ProviderOptionRow({ provider }: { provider: LLMProvider }) {
         {isRecommended && (
           <Badge
             variant="success"
-            className="h-4 gap-0.5 px-1.5 text-[10px] font-medium leading-none"
+            className="h-5 gap-0.5 px-1.5 text-xs font-medium leading-none"
           >
             <Sparkles className="h-2.5 w-2.5" />
             Recommended
@@ -105,7 +105,7 @@ function ProviderOptionRow({ provider }: { provider: LLMProvider }) {
         {hasRisk && (
           <Badge
             variant="outline"
-            className="h-4 gap-0.5 border-warning/30 bg-warning/10 px-1.5 text-[10px] font-medium leading-none text-warning"
+            className="h-5 gap-0.5 border-warning/30 bg-warning/10 px-1.5 text-xs font-medium leading-none text-warning"
           >
             <ShieldAlert className="h-2.5 w-2.5" />
             Use with care

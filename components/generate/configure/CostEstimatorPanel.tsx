@@ -252,14 +252,14 @@ function PanelBody({
       </div>
 
       {noSurvey && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           No survey selected, so this uses an average question count. Pick a survey for a closer estimate.
         </p>
       )}
 
       {/* Unknown-pricing banner */}
       {estimate.pricingWarnings.length > 0 && (
-        <div className="flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning/10 p-2 text-[11px] leading-relaxed text-warning">
+        <div className="flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning/10 p-2 text-xs leading-relaxed text-warning">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <div>
             {estimate.pricingWarnings.map((w, i) => (
@@ -295,7 +295,7 @@ function PanelBody({
       <div className="border-t pt-2.5">
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-semibold">Total</span>
-          <span className="font-mono text-xl font-bold tabular-nums">
+          <span className="font-mono text-lg font-bold tabular-nums">
             {estimate.unknownPricing && estimate.totalCost === null ? (
               "N/A"
             ) : (
@@ -306,7 +306,7 @@ function PanelBody({
               />
             )}
             {estimate.unknownPricing && estimate.totalCost !== null && (
-              <span className="ml-1 text-[10px] font-normal text-muted-foreground">
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
                 (partial)
               </span>
             )}
@@ -316,7 +316,7 @@ function PanelBody({
           <span>Estimated time</span>
           <span className="tabular-nums">{formatMinutes(estimate.totalSeconds)}</span>
         </div>
-        <p className="mt-1 text-[10px] text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground">
           Includes 15% extra to cover retries. The real cost depends on prompt length and how many responses need a retry.
         </p>
       </div>
@@ -325,7 +325,7 @@ function PanelBody({
       {suggestion && (
         <div
           className={cn(
-            "flex items-start gap-2 rounded-md border p-2.5 text-[11px] leading-relaxed",
+            "flex items-start gap-2 rounded-md border p-2.5 text-xs leading-relaxed",
             suggestion.icon === "ok"
               ? "border-success/30 bg-success/10 text-success"
               : suggestion.icon === "warn"
@@ -340,7 +340,7 @@ function PanelBody({
 
       {/* Alternative comparisons — Economy / Balanced / Premium */}
       {alternatives.length > 0 && (
-        <div className="space-y-1 rounded-md border bg-muted/20 p-2 text-[11px]">
+        <div className="space-y-1 rounded-md border bg-muted/20 p-2 text-xs">
           <p className="font-semibold text-foreground">Other modes</p>
           {alternatives.map((alt) => (
             <div
@@ -357,7 +357,7 @@ function PanelBody({
       )}
 
       {/* Mini breakdown */}
-      <div className="border-t pt-2.5 space-y-1 text-[11px] text-muted-foreground">
+      <div className="border-t pt-2.5 space-y-1 text-xs text-muted-foreground">
         <MiniRow label="Provider" value={providerLabel} />
         <MiniRow label="Persona model" value={personaModelLabel} hint={personaCostTier} />
         <MiniRow label="Response model" value={responseModelLabel} hint={responseCostTier} />
@@ -378,7 +378,7 @@ function PanelBody({
       <button
         type="button"
         onClick={onBreakdownToggle}
-        className="flex w-full items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+        className="flex min-h-8 w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
       >
         <ChevronRight
           className={cn("h-3 w-3 transition-transform", breakdownOpen && "rotate-90")}
@@ -430,7 +430,7 @@ function PhaseRow({
           {unknownPricing ? "Pricing unavailable" : formatUsd(cost)}
         </span>
       </div>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {count.toLocaleString()} × {model} · ~{formatTokens(tokens)} tokens
       </p>
     </div>
@@ -456,7 +456,7 @@ function MiniRow({
       <span className="truncate text-right">
         <span className="font-medium text-foreground">{value}</span>
         {hint && (
-          <span className="ml-1 text-[10px] text-muted-foreground">{hint}</span>
+          <span className="ml-1 text-xs text-muted-foreground">{hint}</span>
         )}
       </span>
     </div>
@@ -475,7 +475,7 @@ function BreakdownTable({
   questionCount: number;
 }) {
   return (
-    <div className="rounded-md border bg-muted/20 p-2.5 text-[10px] leading-relaxed space-y-2">
+    <div className="rounded-md border bg-muted/20 p-2.5 text-xs leading-relaxed space-y-2">
       <p className="font-semibold text-foreground">Persona phase</p>
       <table className="w-full text-muted-foreground">
         <tbody>

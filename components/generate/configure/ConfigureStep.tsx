@@ -269,7 +269,7 @@ function StartChoice() {
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Sparkles className="h-5 w-5" />
           </span>
-          <span className="font-display text-xl font-semibold tracking-tight">Draft it with AI Setup</span>
+          <span className="font-display text-lg font-semibold tracking-tight">Draft it with AI Setup</span>
           <span className="text-sm text-muted-foreground">
             Type a company name. AI Setup drafts the context, themes, persona mix and variable
             values for this survey. You review it before anything is applied.
@@ -282,7 +282,7 @@ function StartChoice() {
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-background text-foreground">
             <PenLine className="h-5 w-5" />
           </span>
-          <span className="font-display text-xl font-semibold tracking-tight">Fill it in myself</span>
+          <span className="font-display text-lg font-semibold tracking-tight">Fill it in myself</span>
           <span className="text-sm text-muted-foreground">
             Five short screens: context, themes, persona mix, custom variables and response count. Each one has
             suggestions, and you can call AI Setup from any of them.
@@ -301,7 +301,6 @@ function StartChoice() {
 
 /** Beside each section: what the survey gives us, tips, and the AI shortcut. */
 function GuidePanel({ screen, guide }: { screen: ConfigureScreenId; guide: Guide }) {
-  const setAssistantOpen = useConfigureUi((s) => s.setAssistantOpen);
   const facts = useSurveyFacts();
   const useCase = useGenerationStore((s) => s.draft.useCase);
   const setUseCase = useGenerationStore((s) => s.setUseCase);
@@ -387,15 +386,6 @@ function GuidePanel({ screen, guide }: { screen: ConfigureScreenId; guide: Guide
         </ul>
       </div>
 
-      {guide.ai && (
-        <div className="space-y-2 rounded-md bg-accent p-3">
-          <p className="text-accent-foreground">{guide.ai}</p>
-          <Button size="sm" onClick={() => setAssistantOpen(true)}>
-            <Sparkles />
-            Draft with AI Setup
-          </Button>
-        </div>
-      )}
 
     </div>
   );

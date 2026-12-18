@@ -63,17 +63,17 @@ export function GenerationTheater() {
           <span className="h-2.5 w-2.5 rounded-full bg-warning/70" aria-hidden />
           <span className="h-2.5 w-2.5 rounded-full bg-success/70" aria-hidden />
         </div>
-        <span className="ml-1 font-mono text-[10px] text-muted-foreground">
+        <span className="ml-1 font-mono text-xs text-muted-foreground">
           plumage://generation
         </span>
-        <span className="ml-auto font-mono text-[10px] text-muted-foreground tabular-nums">
+        <span className="ml-auto font-mono text-xs text-muted-foreground tabular-nums">
           {events.length} event{events.length === 1 ? "" : "s"}
         </span>
       </div>
 
       <div
         ref={containerRef}
-        className="h-[280px] overflow-y-auto overflow-x-hidden p-3 font-mono text-[11px] leading-relaxed scrollbar-thin"
+        className="h-[280px] overflow-y-auto overflow-x-hidden p-3 font-mono text-xs leading-relaxed scrollbar-thin"
       >
         {events.length === 0 ? (
           <p className="text-muted-foreground">{"› Waiting for responses…"}</p>

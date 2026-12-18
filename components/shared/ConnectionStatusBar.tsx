@@ -210,7 +210,7 @@ export function ConnectionStatusBar() {
           tooltips still spell out "SurveySparrow" for clarity. */}
       <StatusDot
         state={ssConnection}
-        label="SS"
+        label="SurveySparrow"
         tooltipLabel="SurveySparrow"
         nickname={ssNickname}
         nicknameDetail={ssNicknameDetail}

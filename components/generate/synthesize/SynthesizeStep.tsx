@@ -251,7 +251,7 @@ function PreSynthesisCard({ synth }: { synth: SynthesizeHookState }) {
                 <span>Estimated time</span>
                 <span className="tabular-nums">{formatMinutes(estimate.totalSeconds)}</span>
               </div>
-              <p className="mt-1.5 text-[11px] text-muted-foreground">
+              <p className="mt-1.5 text-xs text-muted-foreground">
                 Personas are created now. Responses are generated from these same personas in the next step.
               </p>
             </div>
@@ -354,7 +354,7 @@ function RunningCard({ synth }: { synth: SynthesizeHookState }) {
                 </div>
               ))}
               {warnings.length > 3 && (
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   (+{warnings.length - 3} earlier. Affected personas get default values and synthesis keeps going.)
                 </div>
               )}
@@ -556,7 +556,7 @@ function CompletedCard({ synth }: { synth: SynthesizeHookState }) {
                   <div key={i} className="text-xs">{w}</div>
                 ))}
                 {warnings.length > 3 && (
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     (+{warnings.length - 3} more)
                   </div>
                 )}
@@ -652,13 +652,13 @@ function StatTile({
 }) {
   return (
     <div className={cn("rounded-lg border bg-card/40 p-3", className)}>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         {title}
       </p>
       <p className="mt-1 truncate text-base font-semibold">
         {primaryNode ?? primary}
       </p>
-      <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{secondary}</p>
+      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{secondary}</p>
     </div>
   );
 }

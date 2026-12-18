@@ -336,14 +336,14 @@ function QuestionRow({
               {q.text}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="secondary" className="gap-1 text-[10px] font-normal">
+              <Badge variant="secondary" className="gap-1 text-xs font-normal">
                 <Icon className="h-3 w-3" />
                 {meta.label}
               </Badge>
               {q.required && !skippedDuringGeneration && (
                 <Badge
                   variant="outline"
-                  className="border-warning/50 text-[10px] font-normal text-warning"
+                  className="border-warning/50 text-xs font-normal text-warning"
                 >
                   required
                 </Badge>
@@ -353,7 +353,7 @@ function QuestionRow({
                   <TooltipTrigger asChild>
                     <Badge
                       variant="outline"
-                      className="cursor-help border-primary/40 text-[10px] font-normal text-primary"
+                      className="cursor-help border-primary/40 text-xs font-normal text-primary"
                     >
                       Conditional
                     </Badge>
@@ -362,7 +362,7 @@ function QuestionRow({
                     <div className="space-y-1 text-xs">
                       <div className="font-medium">Shown only when:</div>
                       <div className="text-muted-foreground">{conditionalHint}</div>
-                      <div className="pt-1 text-[10px] text-muted-foreground/80">
+                      <div className="pt-1 text-xs text-muted-foreground/80">
                         When pushing, Plumage leaves out this answer for any persona
                         whose earlier answers don&apos;t meet this condition.
                       </div>
@@ -375,7 +375,7 @@ function QuestionRow({
                   <TooltipTrigger asChild>
                     <Badge
                       variant="outline"
-                      className="cursor-help border-warning/40 text-[10px] font-normal text-warning"
+                      className="cursor-help border-warning/40 text-xs font-normal text-warning"
                     >
                       may use piping
                     </Badge>
@@ -398,7 +398,7 @@ function QuestionRow({
                   <TooltipTrigger asChild>
                     <Badge
                       variant="outline"
-                      className="cursor-help border-muted-foreground/30 text-[10px] font-normal text-muted-foreground"
+                      className="cursor-help border-muted-foreground/30 text-xs font-normal text-muted-foreground"
                     >
                       Skipped during generation
                     </Badge>
@@ -537,7 +537,7 @@ function RawJsonToggle({ q, highlight }: { q: Question; highlight: boolean }) {
         )}
       </div>
       {open && (
-        <pre className="max-h-72 overflow-auto rounded-md border bg-muted/50 p-3 text-[11px] leading-relaxed">
+        <pre className="max-h-72 overflow-auto rounded-md border bg-muted/50 p-3 text-xs leading-relaxed">
           <code className="font-mono">{json}</code>
         </pre>
       )}

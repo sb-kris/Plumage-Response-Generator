@@ -35,7 +35,7 @@ export function PlumageWordmark({
       <PlumageMark className="h-7 w-7 sm:h-9 sm:w-9" />
       <div className="hidden leading-tight sm:block">
         <div className="text-base font-semibold tracking-tight">Plumage</div>
-        <div className="hidden text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground lg:block">
+        <div className="hidden text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground lg:block">
           Response Generator
         </div>
         {showTagline && (

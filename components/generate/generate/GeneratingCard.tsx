@@ -73,7 +73,7 @@ export function GeneratingCard({ gen }: Props) {
             <span>{Math.round(pct)}% complete</span>
             {eta && <span className="tabular-nums">ETA: {eta}</span>}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Keep this tab open and in front for the best speed. Closing your laptop lid
             or letting it sleep stops generation. When you come back, you can resume
             from where it stopped.
@@ -105,7 +105,7 @@ export function GeneratingCard({ gen }: Props) {
                 </div>
               ))}
               {warnings.length > 3 && (
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   (+{warnings.length - 3} earlier)
                 </div>
               )}

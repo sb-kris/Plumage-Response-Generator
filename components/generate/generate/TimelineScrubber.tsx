@@ -92,7 +92,7 @@ export function TimelineScrubber({
           </span>
           <Button variant="ghost" size="sm" onClick={onCollapse} className="h-7 gap-1">
             <ChevronUp className="h-3.5 w-3.5" />
-            <span className="text-[11px]">Close</span>
+            <span className="text-xs">Close</span>
           </Button>
         </div>
         {sorted.length <= 1
@@ -267,10 +267,10 @@ function ScrubberBody({
       {/* Header row */}
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Replay generation
           </span>
-          <span className="font-mono text-[10px] tabular-nums text-muted-foreground/70">
+          <span className="font-mono text-xs tabular-nums text-muted-foreground/70">
             {responseIdx + 1} / {responses.length}
           </span>
         </div>
@@ -283,14 +283,14 @@ function ScrubberBody({
             />
             <Label
               htmlFor="sync-table"
-              className="cursor-pointer text-[11px] text-muted-foreground"
+              className="cursor-pointer text-xs text-muted-foreground"
             >
               Sync table
             </Label>
           </div>
           <Button variant="ghost" size="sm" onClick={onCollapse} className="h-7 gap-1">
             <ChevronUp className="h-3.5 w-3.5" />
-            <span className="text-[11px]">Close</span>
+            <span className="text-xs">Close</span>
           </Button>
         </div>
       </div>
@@ -328,7 +328,7 @@ function ScrubberBody({
           }}
           aria-label="Generation timeline scrubber"
         />
-        <div className="mt-1.5 flex justify-between font-mono text-[10px] tabular-nums text-muted-foreground">
+        <div className="mt-1.5 flex justify-between font-mono text-xs tabular-nums text-muted-foreground">
           <span>{formatTime(startMs)}</span>
           <span className="opacity-70">{formatDuration(spanMs)} total</span>
           <span>{formatTime(endMs)}</span>
@@ -365,7 +365,7 @@ function ScrubberBody({
               type="button"
               onClick={() => setSpeed(s as Speed)}
               className={
-                "px-2.5 py-1 font-mono text-[11px] tabular-nums transition-colors " +
+                "px-2.5 py-1 font-mono text-xs tabular-nums transition-colors " +
                 (speed === s
                   ? "bg-primary text-primary-foreground"
                   : "hover:bg-muted/60")

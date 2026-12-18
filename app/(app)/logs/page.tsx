@@ -205,7 +205,7 @@ export default function ApiLogsPage() {
               <Activity className="h-4 w-4" />
               Recent calls
               {serverStats && (
-                <Badge variant="outline" className="font-mono text-[11px]">
+                <Badge variant="outline" className="font-mono text-xs">
                   {serverStats.summaryCount}/{serverStats.summaryCap} calls ·{" "}
                   {serverStats.payloadCount}/{serverStats.payloadCap} with bodies
                 </Badge>
@@ -407,7 +407,7 @@ function LogsTable({ entries }: LogsTableProps) {
   return (
     <div className="overflow-x-auto rounded-md border">
       <table className="w-full text-xs">
-        <thead className="bg-muted/40 text-[11px] uppercase tracking-wide text-muted-foreground">
+        <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
           <tr>
             <th className="w-6 px-2 py-1.5" aria-label="expand" />
             <th className="px-2 py-1.5 text-left font-medium">Time</th>
@@ -424,7 +424,7 @@ function LogsTable({ entries }: LogsTableProps) {
         </tbody>
       </table>
       {entries.length > visible.length && (
-        <div className="border-t bg-muted/20 px-3 py-1.5 text-center text-[11px] text-muted-foreground">
+        <div className="border-t bg-muted/20 px-3 py-1.5 text-center text-xs text-muted-foreground">
           Showing the first {visible.length} of {entries.length}. Use the filters
           or search to narrow the list.
         </div>
@@ -499,7 +499,7 @@ function LogRow({ entry }: { entry: MergedEntry }) {
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           )}
         </td>
-        <td className="px-2 py-1.5 align-middle font-mono text-[11px] text-muted-foreground">
+        <td className="px-2 py-1.5 align-middle font-mono text-xs text-muted-foreground">
           {formatTime(entry.startedAt)}
         </td>
         {/* Call — provider pill (colored by kind); browser-side entries get a
@@ -508,12 +508,12 @@ function LogRow({ entry }: { entry: MergedEntry }) {
           <span className="inline-flex items-center gap-1.5">
             <KindBadge kind={entry.kind} provider={entry.provider} />
             {entry.source === "client" && (
-              <span className="text-[10px] text-muted-foreground">browser</span>
+              <span className="text-xs text-muted-foreground">browser</span>
             )}
           </span>
         </td>
         {/* Endpoint — devtools-style: muted method prefix + path. */}
-        <td className="max-w-[460px] truncate px-2 py-1.5 align-middle font-mono text-[11px]">
+        <td className="max-w-[460px] truncate px-2 py-1.5 align-middle font-mono text-xs">
           <Tooltip>
             <TooltipTrigger asChild>
               <span>
@@ -521,7 +521,7 @@ function LogRow({ entry }: { entry: MergedEntry }) {
                 {summarizeEndpoint(entry.endpoint)}
               </span>
             </TooltipTrigger>
-            <TooltipContent side="bottom" className="max-w-md break-all font-mono text-[10px]">
+            <TooltipContent side="bottom" className="max-w-md break-all font-mono text-xs">
               {entry.method} {entry.endpoint}
               {entry.contextLabel && (
                 <div className="mt-1 text-muted-foreground">
@@ -541,7 +541,7 @@ function LogRow({ entry }: { entry: MergedEntry }) {
             {(entry.retryCount ?? 0) > 0 && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-warning">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-warning/10 px-1.5 py-0.5 text-xs font-semibold leading-none text-warning">
                     <RefreshCcw className="h-2.5 w-2.5" />
                     {entry.retryCount}
                   </span>
@@ -590,7 +590,7 @@ function ExpandedDetail({
   payload: FullPayload | null;
 }) {
   return (
-    <div className="space-y-2 text-[11px]">
+    <div className="space-y-2 text-xs">
       {/* Meta line */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
         <span>
@@ -624,10 +624,10 @@ function ExpandedDetail({
 
       {entry.error && (
         <div className="rounded-md border border-destructive/40 bg-destructive/5 p-2">
-          <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-destructive">
+          <div className="mb-0.5 text-xs font-semibold uppercase tracking-wide text-destructive">
             Error
           </div>
-          <pre className="whitespace-pre-wrap break-words text-[11px] text-destructive">
+          <pre className="whitespace-pre-wrap break-words text-xs text-destructive">
             {entry.error}
           </pre>
         </div>
@@ -674,7 +674,7 @@ function NotePanel({
   return (
     <div
       className={cn(
-        "rounded-md border p-2 text-[11px]",
+        "rounded-md border p-2 text-xs",
         tone === "error"
           ? "border-destructive/40 bg-destructive/5 text-destructive"
           : "border-muted bg-muted/30 text-muted-foreground",
@@ -721,31 +721,31 @@ function PayloadBlock({
   return (
     <div className="rounded-md border bg-card">
       <div className="flex items-center justify-between border-b bg-muted/30 px-2 py-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground">
+        <span className="text-xs font-semibold uppercase tracking-wide text-foreground">
           {title}
         </span>
         {headers && Object.keys(headers).length > 0 && (
           <button
             type="button"
             onClick={() => setShowHeaders((v) => !v)}
-            className="text-[10px] text-muted-foreground hover:text-foreground"
+            className="text-xs text-muted-foreground hover:text-foreground"
           >
             {showHeaders ? "Hide headers" : `Headers (${Object.keys(headers).length})`}
           </button>
         )}
       </div>
       {showHeaders && headers && (
-        <pre className="max-h-32 overflow-auto border-b bg-muted/20 px-2 py-1 text-[10px] leading-relaxed text-muted-foreground">
+        <pre className="max-h-32 overflow-auto border-b bg-muted/20 px-2 py-1 text-xs leading-relaxed text-muted-foreground">
           {Object.entries(headers)
             .map(([k, v]) => `${k}: ${v}`)
             .join("\n")}
         </pre>
       )}
-      <pre className="max-h-80 overflow-auto px-2 py-1.5 text-[10px] leading-relaxed">
+      <pre className="max-h-80 overflow-auto px-2 py-1.5 text-xs leading-relaxed">
         {pretty ?? <span className="italic text-muted-foreground">(empty)</span>}
       </pre>
       {truncated && (
-        <div className="border-t bg-warning/10 px-2 py-1 text-[10px] text-warning">
+        <div className="border-t bg-warning/10 px-2 py-1 text-xs text-warning">
           Truncated at 32 KB.
         </div>
       )}
@@ -771,7 +771,7 @@ function prettyJson(body: string | undefined): string | null {
 
 /** Compact size override for table cells — the primitive's default padding
  *  is tuned for page-level badges, not dense rows. */
-const TABLE_BADGE = "px-1.5 py-0.5 text-[10px] leading-none";
+const TABLE_BADGE = "px-1.5 py-0.5 text-xs leading-none";
 
 function KindBadge({ kind, provider }: { kind: ApiLogKind; provider: string }) {
   const tone =

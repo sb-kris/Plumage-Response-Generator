@@ -32,6 +32,13 @@ import {
   FileQuestion,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useGenerationStore } from "@/store/generation-store";
+import {
+  SurveySwitchDialog,
+  applyCarryOver,
+  draftHasContent,
+  type CarryOver,
+} from "./SurveySwitchDialog";
 
 interface FetchSurveysResponse {
   ok: boolean;
@@ -49,6 +56,39 @@ export function SurveySelector() {
   const selectSurvey = useSurveyStore((s) => s.selectSurvey);
 
   const [open, setOpen] = useState(false);
+  // The survey picked while a filled-in setup for another one is in place.
+  const [pendingId, setPendingId] = useState<number | null>(null);
+  // Names as they were when the dialog opened, so the text holds still
+  // while it closes (the selection changes underneath it).
+  const [switchNames, setSwitchNames] = useState<{ from: string | null; to: string }>({
+    from: null,
+    to: "",
+  });
+
+  function pick(id: number) {
+    setOpen(false);
+    if (id === selectedSurveyId) return;
+    const { draft, loadedProfile } = useGenerationStore.getState();
+    if (selectedSurveyId !== null && draftHasContent(draft, loadedProfile !== null)) {
+      setSwitchNames({
+        from: selectedSurvey?.name ?? null,
+        to: surveys.data?.find((s) => s.id === id)?.name ?? "this survey",
+      });
+      setPendingId(id);
+      return;
+    }
+    selectSurvey(id);
+  }
+
+  function choose(mode: CarryOver) {
+    if (pendingId === null) return;
+    applyCarryOver(mode);
+    selectSurvey(pendingId);
+    setPendingId(null);
+    if (mode === "fresh") toast.success("Started fresh for the new survey");
+    else if (mode === "audience") toast.success("Kept the audience; themes and variables cleared");
+  }
+
   const hiddenUnsupported = useSurveyStore((s) => s.surveysHiddenCount);
   const load = loadSurveys;
 
@@ -150,10 +190,7 @@ export function SurveySelector() {
                   <CommandItem
                     key={survey.id}
                     value={String(survey.id)}
-                    onSelect={(value) => {
-                      selectSurvey(parseInt(value, 10));
-                      setOpen(false);
-                    }}
+                    onSelect={(value) => pick(parseInt(value, 10))}
                     className="items-start"
                   >
                     <Check
@@ -165,7 +202,7 @@ export function SurveySelector() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="truncate font-medium">{survey.name}</div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-xs">
                           {survey.survey_type}
                         </Badge>
                         <span>·</span>
@@ -185,6 +222,14 @@ export function SurveySelector() {
           </Command>
         </PopoverContent>
       </Popover>
+
+      <SurveySwitchDialog
+        open={pendingId !== null}
+        fromName={switchNames.from}
+        toName={switchNames.to}
+        onChoose={choose}
+        onCancel={() => setPendingId(null)}
+      />
     </div>
   );
 }
@@ -194,7 +239,7 @@ function SelectedSurveyDisplay({ survey }: { survey: Survey }) {
     <div className="min-w-0 flex-1 space-y-1">
       <div className="truncate font-medium">{survey.name}</div>
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Badge variant="outline" className="text-[10px]">
+        <Badge variant="outline" className="text-xs">
           {survey.survey_type}
         </Badge>
         <span>·</span>

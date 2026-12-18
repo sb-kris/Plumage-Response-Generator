@@ -105,7 +105,7 @@ export function ScreenHeading({
         {children}
       </div>
       {description ? (
-        <p className="max-w-2xl text-[15px] text-muted-foreground">{description}</p>
+        <p className="max-w-2xl text-base text-muted-foreground">{description}</p>
       ) : null}
     </header>
   );

@@ -673,6 +673,53 @@ export function CustomVariablesSection() {
     closeForm();
   }
 
+  // Variables the selected survey doesn't have. Only known once the
+  // survey's own list has loaded; until then nothing is marked.
+  // A cut-short list can't say what is missing, so it marks nothing either.
+  const surveyVariablesLoaded = useSurveyStore(
+    (s) => s.variables.status === "ok" && !s.variables.truncated,
+  );
+  const notOnSurvey = useMemo(() => {
+    if (!surveyVariablesLoaded) return new Set<string>();
+    const names = new Set((surveyVariableList ?? []).map((v) => v.name.toLowerCase()));
+    return new Set(
+      variables.filter((v) => !names.has(v.apiIdentifier.toLowerCase())).map((v) => v.id),
+    );
+  }, [surveyVariablesLoaded, surveyVariableList, variables]);
+
+  /** Remove several at once, with an Undo that puts the list back. */
+  function removeMany(ids: Set<string>, message: string) {
+    // Only what was removed, with where it sat: Undo must not roll back
+    // anything added or edited in the meantime.
+    const removed = variables
+      .map((v, index) => ({ v, index }))
+      .filter(({ v }) => ids.has(v.id));
+    setDraft((draft) => {
+      draft.customVariables = draft.customVariables.filter((v) => !ids.has(v.id));
+    });
+    toast.success(message, {
+      action: {
+        label: "Undo",
+        onClick: () =>
+          setDraft((draft) => {
+            for (const { v, index } of removed) {
+              const taken = draft.customVariables.some(
+                (x) =>
+                  x.id === v.id ||
+                  x.apiIdentifier.toLowerCase() === v.apiIdentifier.toLowerCase(),
+              );
+              if (taken) continue;
+              draft.customVariables.splice(
+                Math.min(index, draft.customVariables.length),
+                0,
+                structuredClone(v),
+              );
+            }
+          }),
+      },
+    });
+  }
+
   function handleDelete(id: string) {
     setDraft((draft) => {
       draft.customVariables = draft.customVariables.filter((v) => v.id !== id);
@@ -851,13 +898,61 @@ export function CustomVariablesSection() {
                 Plumage fills each of these in on every generated response.
               </p>
             </div>
-            <Button type="button" variant="dark" onClick={openAdd}>
-              <Plus />
-              Add variable
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {variables.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground"
+                  onClick={() =>
+                    removeMany(
+                      new Set(variables.map((v) => v.id)),
+                      `Removed all ${variables.length} variables`,
+                    )
+                  }
+                >
+                  <Trash2 />
+                  Clear all
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={openAdd}>
+                <Plus />
+                Add variable
+              </Button>
+            </div>
           </div>
 
-          {variables.length > 0 && (
+          {notOnSurvey.size > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-sm">
+              <span>
+                {notOnSurvey.size === variables.length
+                  ? notOnSurvey.size === 1
+                    ? "This variable isn’t on the selected survey."
+                    : `None of these ${variables.length} variables are on the selected survey.`
+                  : `${notOnSurvey.size} of ${variables.length} variables aren’t on the selected survey.`}{" "}
+                <span className="text-muted-foreground">
+                  Keep the ones you want: Plumage creates them when you push.
+                </span>
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  removeMany(
+                    notOnSurvey,
+                    `Removed ${notOnSurvey.size} ${notOnSurvey.size === 1 ? "variable" : "variables"} not on this survey`,
+                  )
+                }
+              >
+                <Trash2 />
+                Remove {notOnSurvey.size === 1 ? "it" : `these ${notOnSurvey.size}`}
+              </Button>
+            </div>
+          )}
+
+          {variables.length > 0 && notOnSurvey.size === 0 && (
             <details className="group rounded-md bg-background px-3 py-2 text-sm">
               <summary className="flex cursor-pointer list-none items-center gap-2 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Info className="h-4 w-4 shrink-0" />
@@ -899,11 +994,20 @@ export function CustomVariablesSection() {
                       <span className="text-sm font-medium">{v.label}</span>
                       <Badge
                         variant="outline"
-                        className="font-mono text-[10px] uppercase tracking-wider"
+                        className="font-mono text-xs"
                       >
                         {v.apiIdentifier}
                       </Badge>
                       <TypeBadge type={v.type} />
+                      {notOnSurvey.has(v.id) && (
+                        <Badge
+                          variant="outline"
+                          className="border-warning/50 text-xs text-warning"
+                          title="Plumage creates it in SurveySparrow when you push."
+                        >
+                          Not on this survey
+                        </Badge>
+                      )}
                     </div>
                     {v.values.kind === "persona_field" ? (
                       <PersonaFieldPreview field={v.values.config.field} />
@@ -918,7 +1022,7 @@ export function CustomVariablesSection() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground"
+                          className="h-8 w-8 text-muted-foreground"
                           onClick={() => openEdit(v)}
                           aria-label={`Edit ${v.label}`}
                         >
@@ -933,7 +1037,7 @@ export function CustomVariablesSection() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
                           onClick={() => handleDelete(v.id)}
                           aria-label={`Delete ${v.label}`}
                         >
@@ -1033,7 +1137,7 @@ export function CustomVariablesSection() {
                     placeholder="e.g. Products"
                     className="text-sm"
                   />
-                  <p className="text-right text-[10px] text-muted-foreground">
+                  <p className="text-right text-xs text-muted-foreground">
                     {form.label.length}/64
                   </p>
                 </div>
@@ -1062,7 +1166,7 @@ export function CustomVariablesSection() {
                     aria-describedby="var-id-help"
                     className={cn("font-mono text-sm", formSource === "survey" && "bg-muted")}
                   />
-                  <p id="var-id-help" className="text-right text-[10px] text-muted-foreground">
+                  <p id="var-id-help" className="text-right text-xs text-muted-foreground">
                     {formSource === "survey"
                       ? "Matches the survey, so it can't be changed"
                       : `${form.apiIdentifier.length}/35`}
@@ -1216,7 +1320,7 @@ function TypeBadge({ type }: { type: VariableType }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium uppercase tracking-wider",
         colors[type],
       )}
     >
@@ -1306,7 +1410,7 @@ function StringConfig({
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Use Fixed options when you know the exact values. Use Generate from
           examples for things like ticket IDs, where each response needs a
           slightly different value.
@@ -1350,7 +1454,7 @@ function StringConfig({
           />
           Allow blank value
         </label>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Turn this on if some responses shouldn&apos;t have a value for this
           variable. Blank values are sent to SurveySparrow as empty text.
         </p>
@@ -1438,7 +1542,7 @@ function StringExamplesEditor({
               </button>
             </div>
           ))}
-          <p className="pt-1 text-[11px] text-muted-foreground">
+          <p className="pt-1 text-xs text-muted-foreground">
             Digits in an example change on each response (for example, <code className="font-mono">TCK-102938</code> →{" "}
             <code className="font-mono">TCK-184502</code>). Other text is used exactly as written, so add more examples for variety.
           </p>
@@ -1645,7 +1749,7 @@ function NumberConfig({
           />
           Allow decimals
         </label>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Leave off for counts and IDs. Turn on for money, scores, or measurements.
         </p>
         {allowDecimals && (
@@ -1743,7 +1847,7 @@ function DateConfig({
           </div>
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Date variables are sent to SurveySparrow as <code className="font-mono">yyyy-mm-dd</code>.
       </p>
     </div>
@@ -1788,7 +1892,7 @@ function PersonaFieldPicker({ value, onChange }: PersonaFieldPickerProps) {
                 <User className="h-3 w-3 text-muted-foreground" />
                 {opt.label}
               </span>
-              <span className="truncate font-mono text-[10px] text-muted-foreground">
+              <span className="truncate font-mono text-xs text-muted-foreground">
                 {opt.example}
               </span>
             </button>
@@ -1796,13 +1900,13 @@ function PersonaFieldPicker({ value, onChange }: PersonaFieldPickerProps) {
         })}
       </div>
       {selected ? (
-        <p className="rounded-md border bg-muted/30 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="rounded-md border bg-muted/30 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
           Each response will use the persona&apos;s{" "}
           <span className="font-medium text-foreground">{selected.label}</span>{" "}
           as this variable&apos;s value.
         </p>
       ) : (
-        <p className="text-[11px] italic text-muted-foreground">
+        <p className="text-xs italic text-muted-foreground">
           Pick a field above. The same persona drives both the response content
           and this variable&apos;s value, so they stay consistent in the demo.
         </p>
@@ -1863,13 +1967,14 @@ function SurveyVariablesCard({ addedIds, onAdd }: SurveyVariablesCardProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
+                  size="sm"
+                  className="text-muted-foreground"
                   disabled={surveyId === null || resource.status === "loading"}
                   onClick={() => surveyId !== null && void loadSurveyVariables(surveyId)}
                   aria-label="Reload variables from SurveySparrow"
                 >
-                  <RefreshCw className={cn("h-4 w-4", resource.status === "loading" && "animate-spin")} />
+                  <RefreshCw className={cn(resource.status === "loading" && "animate-spin")} />
+                  Refresh
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Reload from SurveySparrow</TooltipContent>
@@ -1926,7 +2031,7 @@ function SurveyVariablesCard({ addedIds, onAdd }: SurveyVariablesCardProps) {
                       <span className="text-sm font-medium">
                         {(v.label ?? "").trim() || humanizeIdentifier(v.name)}
                       </span>
-                      <Badge variant="outline" className="font-mono text-[10px] tracking-wider">
+                      <Badge variant="outline" className="font-mono text-xs tracking-wider">
                         {v.name}
                       </Badge>
                       <TypeBadge type={v.personaBinding ? "PERSONA" : surveyVariableType(v)} />

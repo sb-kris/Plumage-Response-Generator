@@ -283,7 +283,7 @@ function FieldRow({ toggle, label, fieldKey, description, children }: FieldRowPr
               <TooltipTrigger asChild>
                 <code
                   tabIndex={0}
-                  className="cursor-help rounded bg-muted px-1 font-mono text-[11px] text-muted-foreground"
+                  className="cursor-help rounded bg-muted px-1 font-mono text-xs text-muted-foreground"
                 >
                   {fieldKey}
                 </code>
@@ -485,7 +485,7 @@ function TagsField({ values, draft, onDraftChange, onAdd, onRemove }: TagsFieldP
           Add
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         The{" "}
         <code className="rounded bg-muted px-1 font-mono">plumage-YYYY-MM</code> tag
         lets you find demo responses later and delete them.
@@ -529,7 +529,7 @@ function RadioOption({ selected, label, description, onSelect }: RadioOptionProp
       </span>
       <span>
         <span className="text-xs font-medium">{label}</span>
-        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+        <span className="mt-0.5 block text-xs text-muted-foreground">
           {description}
         </span>
       </span>

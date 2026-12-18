@@ -256,7 +256,7 @@ export function ConnectionForm() {
                       <span className="text-sm font-medium leading-tight">
                         {r.shortLabel}
                       </span>
-                      <span className="text-[11px] leading-tight text-muted-foreground">
+                      <span className="text-xs leading-tight text-muted-foreground">
                         {r.label} · {stripProtocol(r.baseUrl)}
                       </span>
                     </span>
@@ -391,7 +391,7 @@ export function ConnectionForm() {
                     {["Channel ID", "Label", "Weight", "", ""].map((h, i) => (
                       <p
                         key={i}
-                        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                       >
                         {h}
                       </p>
@@ -503,7 +503,7 @@ export function ConnectionForm() {
                 </Button>
 
                 {ss.channels.length >= 2 && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {ss.channels.map((c, i) => {
                       const pct =
                         totalWeight > 0

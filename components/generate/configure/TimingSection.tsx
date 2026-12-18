@@ -365,7 +365,7 @@ function PatternCard({
       <Histogram bars={pattern.bars} selected={selected} />
       <div>
         <p className="text-xs font-semibold leading-tight">{pattern.label}</p>
-        <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
           {pattern.description}
         </p>
       </div>

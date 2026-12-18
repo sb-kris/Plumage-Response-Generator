@@ -88,7 +88,7 @@ export function AddLanguagePopover({ alreadyAdded, onAdd, disabled }: Props) {
                             {lang.name}
                           </span>
                         </div>
-                        <div className="font-mono text-[10px] uppercase text-muted-foreground">
+                        <div className="font-mono text-xs uppercase text-muted-foreground">
                           {lang.code}
                           {lang.notes && (
                             <span
@@ -102,7 +102,7 @@ export function AddLanguagePopover({ alreadyAdded, onAdd, disabled }: Props) {
                       </span>
                     </span>
                     {isAdded ? (
-                      <span className="text-[10px] font-medium text-muted-foreground">
+                      <span className="text-xs font-medium text-muted-foreground">
                         Added
                       </span>
                     ) : (

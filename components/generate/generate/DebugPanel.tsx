@@ -142,7 +142,7 @@ export function DebugPanel() {
         {badgeParts.length > 0 && (
           <span
             className={cn(
-              "ml-1 rounded px-1 py-0.5 text-[10px] font-mono tabular-nums",
+              "ml-1 rounded px-1 py-0.5 text-xs font-mono tabular-nums",
               metrics.rlCount > 0
                 ? "bg-warning/10 text-warning"
                 : "bg-muted text-muted-foreground",
@@ -151,7 +151,7 @@ export function DebugPanel() {
             {badgeParts.join(" · ")}
           </span>
         )}
-        <span className="ml-auto text-[10px] opacity-50">{open ? "hide" : "show"}</span>
+        <span className="ml-auto text-xs opacity-50">{open ? "hide" : "show"}</span>
       </button>
 
       {open && (
@@ -294,14 +294,14 @@ export function DebugPanel() {
               )}
             </div>
             <div className="flex items-center justify-between border-t border-border/60 px-3 py-1.5">
-              <span className="text-[10px] text-muted-foreground opacity-60">
+              <span className="text-xs text-muted-foreground opacity-60">
                 {debugLog.length} event{debugLog.length !== 1 ? "s" : ""}
                 {elapsedMs > 0 && ` · ${formatMs(elapsedMs)} elapsed`}
               </span>
               <button
                 type="button"
                 onClick={clearDebugLog}
-                className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 <Trash2 className="h-2.5 w-2.5" />
                 Clear
@@ -333,7 +333,7 @@ function Metric({
 }) {
   return (
     <div className="flex flex-col gap-0.5 py-0.5">
-      <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted-foreground opacity-70">
+      <span className="flex items-center gap-1 text-xs uppercase tracking-wider text-muted-foreground opacity-70">
         {icon}
         {label}
       </span>

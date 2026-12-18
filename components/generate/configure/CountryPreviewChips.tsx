@@ -31,7 +31,7 @@ export function CountryPreviewChips({ languageCode }: Props) {
         {visible.map((c) => (
           <span
             key={c.code}
-            className="inline-flex items-center gap-1 rounded-full border bg-card/50 px-2 py-0.5 text-[11px] tabular-nums"
+            className="inline-flex items-center gap-1 rounded-full border bg-card/50 px-2 py-0.5 text-xs tabular-nums"
             title={c.name}
           >
             <span aria-hidden>{c.flag}</span>
@@ -44,7 +44,7 @@ export function CountryPreviewChips({ languageCode }: Props) {
             type="button"
             onClick={() => setExpanded((v) => !v)}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
               "text-muted-foreground hover:text-foreground",
             )}
             aria-expanded={expanded}
@@ -62,7 +62,7 @@ export function CountryPreviewChips({ languageCode }: Props) {
 
       {expanded && (
         <div className="rounded-md border bg-muted/20 p-2.5">
-          <ul className="grid gap-x-4 gap-y-1 text-[11px] tabular-nums sm:grid-cols-2">
+          <ul className="grid gap-x-4 gap-y-1 text-xs tabular-nums sm:grid-cols-2">
             {countries.map((c) => (
               <li key={c.code} className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
@@ -73,7 +73,7 @@ export function CountryPreviewChips({ languageCode }: Props) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
             These splits are rough estimates based on where each language is
             spoken. When personas are synthesized, each one gets a country
             picked from this split.

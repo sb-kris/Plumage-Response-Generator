@@ -91,6 +91,14 @@ interface ApplyToggles {
 /** Max length of the free-text Notes field sent to the assistant. */
 const NOTES_MAX_CHARS = 1000;
 
+// SurveySparrow adds these two to every survey for its Hierarchy feature.
+// They aren't demo data, so AI Setup neither reads nor suggests them.
+// (They can still be added by hand on the Custom variables screen.)
+const HIERARCHY_DEFAULTS = new Set(["sys_products", "sys_stores"]);
+function isHierarchyDefault(identifier: string): boolean {
+  return HIERARCHY_DEFAULTS.has(identifier.trim().toLowerCase());
+}
+
 export function SetupAssistantDialog({ open, onOpenChange }: Props) {
   const draft = useGenerationStore((s) => s.draft);
   const setDraft = useGenerationStore((s) => s.setDraft);
@@ -228,7 +236,7 @@ export function SetupAssistantDialog({ open, onOpenChange }: Props) {
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 3_000)),
     ]);
     if (ssRace && ssRace.ok && Array.isArray(ssRace.variables)) {
-      ssVars = ssRace.variables;
+      ssVars = ssRace.variables.filter((v) => !isHierarchyDefault(v.name));
       setSsVariables(ssVars);
     } else if (ssRace && !ssRace.ok && ssRace.error) {
       // Soft fail — log to console; the LLM call still proceeds.
@@ -281,6 +289,10 @@ export function SetupAssistantDialog({ open, onOpenChange }: Props) {
         return;
       }
       if (data.output) {
+        // The model can still suggest them by itself: drop those too.
+        data.output.customVariables = data.output.customVariables.filter(
+          (v) => !isHierarchyDefault(v.apiIdentifier),
+        );
         setLlmOutput(data.output);
         // Default: pre-tick all NEW variables for adding (skip ones the
         // draft already has by apiIdentifier). After 8d the LLM owns
@@ -570,14 +582,14 @@ function InputsStep(p: InputsStepProps) {
         </div>
         <div className="mt-0.5 font-medium">{p.surveyName || "(no survey)"}</div>
         {p.surveyType && (
-          <div className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+          <div className="mt-0.5 text-xs uppercase tracking-wider text-muted-foreground">
             {p.surveyType}
           </div>
         )}
         {purposeMeta && (
-          <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>Dataset purpose:</span>
-            <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
+            <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 text-xs font-medium text-primary">
               {purposeMeta.label}
             </span>
           </div>
@@ -663,7 +675,7 @@ function InputsStep(p: InputsStepProps) {
           inputs step so the user sees the cost just before clicking
           "Generate brief". Falls back to "Pricing unavailable" when the
           response model isn't in MODEL_PRICING. */}
-      <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+      <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-medium text-foreground">Estimated AI setup cost</span>
           <span className="font-mono tabular-nums">
@@ -701,7 +713,7 @@ function LoadingStep({ companyName, providerSupportsSearch }: { companyName: str
           : "Reading the company homepage, loading your SurveySparrow variables, and asking your LLM to draft the context, themes, and custom variables."}
       </div>
       {providerSupportsSearch && (
-        <div className="text-[10px] text-muted-foreground/80">
+        <div className="text-xs text-muted-foreground/80">
           Web search can take 30 to 60 seconds.
         </div>
       )}
@@ -776,7 +788,7 @@ function PreviewStep(p: PreviewStepProps) {
           {p.suggestion.themes.map((t) => (
             <Badge key={t.id} variant="secondary" className="font-normal">
               {t.label}
-              <span className="ml-1.5 text-[10px] text-muted-foreground">weight {t.weight}</span>
+              <span className="ml-1.5 text-xs text-muted-foreground">weight {t.weight}</span>
             </Badge>
           ))}
         </div>
@@ -808,7 +820,7 @@ function PreviewStep(p: PreviewStepProps) {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-semibold">Custom variables ({p.suggestion.variables.length} suggested)</h4>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Tick the ones to add. Variables you already have are skipped.
           </span>
         </div>
@@ -864,7 +876,7 @@ function SectionCard({
         <div className="flex items-center gap-2">
           <h4 className="text-sm font-semibold">{title}</h4>
           {replaceWarning && applied && (
-            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning">
+            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
               Will replace existing
             </span>
           )}
@@ -897,7 +909,7 @@ function DistTile({ label, value, tone }: { label: string; value: number; tone: 
   return (
     <div className={cn("rounded-md px-2 py-2", cls)}>
       <div className="font-mono text-lg font-semibold tabular-nums">{value}%</div>
-      <div className="text-[10px] uppercase tracking-wider opacity-80">{label}</div>
+      <div className="text-xs uppercase tracking-wider opacity-80">{label}</div>
     </div>
   );
 }
@@ -943,30 +955,30 @@ function VariableRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 text-sm">
           <span className="font-medium">{v.label}</span>
-          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
             {v.apiIdentifier}
           </span>
           {suggestion.source === "surveysparrow_variable" ? (
             <span
-              className="rounded-full bg-success/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-success"
+              className="rounded-full bg-success/15 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-success"
               title="This variable already exists in your SurveySparrow workspace, so Plumage reuses it. The LLM suggested the values shown for this demo."
             >
               SS · AI values
             </span>
           ) : (
-            <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-primary">
+            <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-primary">
               AI
             </span>
           )}
           {suggestion.alreadyAdded && (
-            <span className="ml-auto text-[10px] text-muted-foreground">already added</span>
+            <span className="ml-auto text-xs text-muted-foreground">already added</span>
           )}
         </div>
         {optionsText && (
-          <div className="mt-0.5 text-[11px] text-muted-foreground">{optionsText}</div>
+          <div className="mt-0.5 text-xs text-muted-foreground">{optionsText}</div>
         )}
         {suggestion.reason && (
-          <div className="mt-0.5 text-[11px] italic text-muted-foreground/80">{suggestion.reason}</div>
+          <div className="mt-0.5 text-xs italic text-muted-foreground/80">{suggestion.reason}</div>
         )}
       </div>
     </button>

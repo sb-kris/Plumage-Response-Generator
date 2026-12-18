@@ -73,7 +73,7 @@ export function ModelSelector({
         <SelectContent>
           {groups.map((g) => (
             <SelectGroup key={g.mode}>
-              <SelectLabel className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <SelectLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {g.label}
               </SelectLabel>
               {g.models.map((opt) => (
@@ -97,7 +97,7 @@ export function ModelSelector({
           {current.recommendedFor.includes(kind) && (
             <Badge
               variant="default"
-              className="h-5 gap-1 px-1.5 text-[10px] font-medium leading-none"
+              className="h-5 gap-1 px-1.5 text-xs font-medium leading-none"
             >
               <Sparkles className="h-2.5 w-2.5" />
               Recommended
@@ -106,7 +106,7 @@ export function ModelSelector({
           {!modelHasKnownPricing(current.id) && (
             <Badge
               variant="outline"
-              className="h-5 px-1.5 text-[10px] font-medium leading-none text-muted-foreground"
+              className="h-5 px-1.5 text-xs font-medium leading-none text-muted-foreground"
               title="We don't have pricing for this model, so cost estimates for it will show 'Pricing unavailable'."
             >
               Pricing unavailable
@@ -139,7 +139,7 @@ function ModelOptionRow({
             <Sparkles className="h-3 w-3 shrink-0 text-primary" />
           )}
         </div>
-        <span className="block truncate text-[11px] text-muted-foreground">
+        <span className="block truncate text-xs text-muted-foreground">
           {model.tagline}
         </span>
       </div>
@@ -163,7 +163,7 @@ function CostBadge({ model }: { model: ModelOption }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium leading-none",
+        "inline-flex items-center rounded-full border px-1.5 py-0.5 text-xs font-medium leading-none",
         tone,
       )}
     >
@@ -177,7 +177,7 @@ function RiskBadge({ model }: { model: ModelOption }) {
     return null;
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-warning">
+    <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-xs font-medium leading-none text-warning">
       <ShieldAlert className="h-2.5 w-2.5" />
       {RISK_LEVEL_LABELS[model.riskLevel]}
     </span>
@@ -214,12 +214,12 @@ function ModelInfoTooltip({
       <TooltipContent side="left" className="max-w-sm space-y-1.5 text-left">
         <p className="text-sm">{model.tooltip}</p>
         {recommended && (
-          <p className="text-[11px] text-primary">
+          <p className="text-xs text-primary">
             <Sparkles className="mb-0.5 mr-0.5 inline h-3 w-3" />
             Recommended for {kind === "personas" ? "persona synthesis" : "response generation"}.
           </p>
         )}
-        <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+        <ul className="space-y-0.5 text-xs text-muted-foreground">
           <li>
             <strong>Quality:</strong> {model.qualityTier} ·{" "}
             <strong>Speed:</strong> {model.speedTier.replace("_", " ")}

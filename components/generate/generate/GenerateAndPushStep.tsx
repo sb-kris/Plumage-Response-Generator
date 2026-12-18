@@ -127,7 +127,6 @@ export function GenerateAndPushStep({ screen }: { screen: GenerateScreenId }) {
             <ReadyCard
               count={responseCount}
               pushed={pushStatus === "complete"}
-              onPreview={() => setScreen("generate.preview")}
             />
           ) : (
             <PreGenerationCard gen={gen} />
@@ -173,7 +172,7 @@ export function GenerateAndPushStep({ screen }: { screen: GenerateScreenId }) {
 
       {screen === "generate.preview" && (
         <>
-          <BasicPreviewCard gen={gen} onPush={() => setScreen("generate.push")} />
+          <BasicPreviewCard gen={gen} />
           <ActionBar
             back={{ label: "Generate", onClick: () => setScreen("generate.run") }}
             status={
@@ -202,7 +201,6 @@ export function GenerateAndPushStep({ screen }: { screen: GenerateScreenId }) {
         <>
           <PushToSurveySparrowCard
             pushHook={pushHook}
-            onBack={() => setScreen("generate.preview")}
             autoStart={autoPush && pushStatus === "idle"}
           />
           <ActionBar
@@ -261,15 +259,24 @@ function RunStatus({
 function ReadyCard({
   count,
   pushed,
-  onPreview,
 }: {
   count: number;
   pushed: boolean;
-  onPreview: () => void;
 }) {
+  // A few written answers, so the screen shows what was made, not only a count.
+  const responses = useResponsesStore((s) => s.responses);
+  const samples: Array<{ id: string; name: string; text: string }> = [];
+  for (const r of responses) {
+    const written = Object.values(r.answers).find((a) => {
+      const { type, value } = a as { type?: string; value?: unknown };
+      return type === "text" && typeof value === "string" && value.trim().length >= 20;
+    }) as { value: string } | undefined;
+    if (written) samples.push({ id: r.id, name: r.personaName, text: written.value });
+    if (samples.length === 3) break;
+  }
   return (
     <Card>
-      <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
+      <CardContent className="space-y-4 p-6">
         <div className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
           <div className="space-y-1">
@@ -278,14 +285,24 @@ function ReadyCard({
             </h2>
             <p className="max-w-xl text-sm text-muted-foreground">
               {pushed
-                ? "They have been pushed to SurveySparrow. Open the preview to look at them again, export them, or regenerate."
-                : "Nothing has been sent yet. Open the preview to check them, export them, or regenerate with different settings."}
+                ? "They have been pushed to SurveySparrow. The preview still has them if you want to look again or export."
+                : "Nothing has been sent yet. Next, check them in the preview: you can export them there, or regenerate with different settings."}
             </p>
           </div>
         </div>
-        <Button variant="outline" onClick={onPreview}>
-          Open preview
-        </Button>
+        {samples.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">A few of the written answers</p>
+            <ul className="grid gap-2 lg:grid-cols-3">
+              {samples.map((s) => (
+                <li key={s.id} className="rounded-md border bg-background p-3 text-sm">
+                  <p className="line-clamp-4">“{s.text}”</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{s.name}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

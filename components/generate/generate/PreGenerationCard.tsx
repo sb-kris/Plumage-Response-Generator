@@ -110,7 +110,7 @@ export function PreGenerationCard({ gen }: Props) {
               <span>Estimated time</span>
               <span className="tabular-nums">{formatMinutes(estimate.totalSeconds)}</span>
             </div>
-            <p className="mt-1.5 text-[11px] text-muted-foreground">
+            <p className="mt-1.5 text-xs text-muted-foreground">
               Includes a 15% buffer for retries. Several requests run in parallel.
               If your AI provider asks Plumage to slow down, it waits and retries.
             </p>

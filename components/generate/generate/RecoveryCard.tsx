@@ -171,7 +171,7 @@ export function RecoveryCard({ gen }: Props) {
         </div>
 
         {pendingCount > 0 && partialCount > 0 && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Resume generates only the {pendingCount.toLocaleString()} pending personas
             and keeps the responses already saved.
           </p>
@@ -202,7 +202,7 @@ function Stat({
         : "text-foreground";
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
       <span className={`text-base font-semibold tabular-nums ${valueClass}`}>

@@ -237,7 +237,7 @@ export function LanguagesSection() {
                           </span>
                           <Badge
                             variant="outline"
-                            className="font-mono text-[9px] uppercase tracking-wider"
+                            className="font-mono text-xs uppercase tracking-wider"
                           >
                             {lang.code}
                           </Badge>
@@ -245,7 +245,7 @@ export function LanguagesSection() {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <span
-                                  className="cursor-help text-[10px] text-warning underline decoration-dotted underline-offset-2"
+                                  className="cursor-help text-xs text-warning underline decoration-dotted underline-offset-2"
                                   aria-label="Language notes"
                                 >
                                   note
@@ -271,7 +271,7 @@ export function LanguagesSection() {
                             aria-label={isLocked ? `Unlock ${lang.name}` : `Lock ${lang.name}`}
                             aria-pressed={isLocked}
                             className={cn(
-                              "h-7 w-7",
+                              "h-8 w-8",
                               isLocked
                                 ? "text-warning hover:text-warning"
                                 : "text-muted-foreground",
@@ -297,7 +297,7 @@ export function LanguagesSection() {
                             disabled={isEnglish}
                             aria-label={`Remove ${lang.name}`}
                             className={cn(
-                              "h-7 w-7",
+                              "h-8 w-8",
                               !isEnglish && "text-muted-foreground hover:text-destructive",
                             )}
                           >

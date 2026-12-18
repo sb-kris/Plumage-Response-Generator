@@ -72,7 +72,7 @@ export function SortHeader<K extends string>({
         type="button"
         onClick={() => toggle(columnKey)}
         className={cn(
-          "group inline-flex items-center gap-1.5 rounded px-1 -mx-1 transition-colors",
+          "group inline-flex min-h-8 items-center gap-1.5 rounded px-1 -mx-1 transition-colors",
           "hover:text-foreground hover:bg-muted/60 focus-visible:outline-none",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
           isActive ? "text-foreground" : "text-muted-foreground",
@@ -119,7 +119,7 @@ export function FilterChips<V extends string>({
 }: FilterChipsProps<V>) {
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+      <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
         {label}
       </span>
       <div className="flex flex-wrap gap-1.5">
@@ -134,7 +134,7 @@ export function FilterChips<V extends string>({
             {opt.count != null && (
               <span
                 className={cn(
-                  "ml-1.5 rounded-full px-1.5 py-px text-[10px] tabular-nums",
+                  "ml-1.5 rounded-full px-1.5 py-px text-xs tabular-nums",
                   value === opt.value ? "bg-background/40" : "bg-muted text-muted-foreground",
                 )}
               >
@@ -179,7 +179,7 @@ function FilterChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
+        "inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium",
         "transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
         active

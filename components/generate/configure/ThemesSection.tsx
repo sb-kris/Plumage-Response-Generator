@@ -208,7 +208,7 @@ export function ThemesSection() {
                       onClick={() => addThemeFromString(s)}
                       disabled={atCap}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium transition-colors",
+                        "inline-flex h-8 items-center gap-1 rounded-full border bg-background px-3 text-xs font-medium transition-colors",
                         "hover:border-primary/40 hover:bg-primary/5 hover:text-foreground",
                         "disabled:cursor-not-allowed disabled:opacity-50",
                       )}
@@ -238,7 +238,7 @@ export function ThemesSection() {
             />
           ) : (
             <ul className="space-y-2">
-              <li className="flex justify-end gap-3 px-3 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <li className="flex justify-end gap-3 px-3 text-xs uppercase tracking-wide text-muted-foreground">
                 <span>Weight</span>
                 <span className="mr-12 w-12 text-right">Share</span>
               </li>
@@ -310,7 +310,7 @@ function ThemeRow({ theme, share, onUpdate, onRemove }: ThemeRowProps) {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="group flex min-w-0 items-center gap-1.5 rounded text-left text-sm font-medium"
+            className="group flex min-h-8 min-w-0 items-center gap-1.5 rounded text-left text-sm font-medium"
             title="Click to rename"
           >
             <span className="truncate">{theme.label}</span>

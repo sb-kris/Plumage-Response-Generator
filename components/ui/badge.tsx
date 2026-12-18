@@ -16,6 +16,9 @@ const badgeVariants = cva(
         outline: "text-foreground",
         success:
           "border-transparent bg-success/15 text-success hover:bg-success/25",
+        // Tinted like success and warning, for labels that sit in a table.
+        danger:
+          "border-transparent bg-destructive/15 text-destructive hover:bg-destructive/25",
         warning:
           "border-transparent bg-warning/15 text-warning hover:bg-warning/25",
       },

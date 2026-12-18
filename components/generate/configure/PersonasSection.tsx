@@ -366,7 +366,7 @@ function PersonaRow({
                 aria-label={locked ? `Unlock ${meta.label}` : `Lock ${meta.label}`}
                 aria-pressed={locked}
                 className={cn(
-                  "h-7 w-7",
+                  "h-8 w-8",
                   locked
                     ? "text-warning hover:text-warning"
                     : "text-muted-foreground",

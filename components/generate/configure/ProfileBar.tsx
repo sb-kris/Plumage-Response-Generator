@@ -101,11 +101,11 @@ export function ProfileBar() {
           </span>
           {loadedProfile ? (
             dirty ? (
-              <Badge variant="warning" className="text-[10px]">
+              <Badge variant="warning" className="text-xs">
                 Unsaved changes
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-[10px] font-normal">
+              <Badge variant="outline" className="text-xs font-normal">
                 Saved
               </Badge>
             )
@@ -121,7 +121,7 @@ export function ProfileBar() {
           <span className="hidden sm:inline">AI Setup</span>
           <span className="sr-only sm:hidden">AI Setup</span>
         </Button>
-        <Button size="sm" variant="dark" onClick={() => openSave(false)}>
+        <Button size="sm" variant="outline" onClick={() => openSave(false)}>
           <Save />
           <span className="hidden sm:inline">{loadedProfile ? "Save changes" : "Save profile"}</span>
           <span className="sr-only sm:hidden">Save profile</span>

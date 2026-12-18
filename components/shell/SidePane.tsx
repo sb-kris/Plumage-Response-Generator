@@ -75,6 +75,9 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
       return (
         !v.personaBinding &&
         !PERSONA_BINDING_NAME_FALLBACKS.has(name) &&
+        // SurveySparrow's own Hierarchy defaults: not something to nag about.
+        name !== "sys_products" &&
+        name !== "sys_stores" &&
         /^[a-z0-9_]{1,35}$/.test(name) &&
         !added.has(name)
       );
@@ -98,7 +101,7 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
         <PlumageMark className="h-8 w-8" />
         <div className="leading-tight">
           <div className="font-display text-lg font-semibold tracking-tight">Plumage</div>
-          <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-sidebar-muted">
+          <div className="text-xs font-medium uppercase tracking-[0.14em] text-sidebar-muted">
             Response Generator
           </div>
         </div>
@@ -197,7 +200,7 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
                       return (
                         <li key={def.id}>
                           {firstOptional ? (
-                            <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-muted/70">
+                            <div className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-muted/70">
                               Optional
                             </div>
                           ) : null}
@@ -209,7 +212,7 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
                             title={open ? def.hint : def.lockedHint}
                             className={cn(
                               rowBase,
-                              "gap-2 py-1.5 text-[13px]",
+                              "gap-2 py-1.5 text-sm",
                               here
                                 ? rowActive
                                 : open
@@ -225,12 +228,13 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
                             ) : def.id === "configure.variables" && surveyVariablesWaiting > 0 ? (
                               <span
                                 className={cn(
-                                  "ml-auto shrink-0 rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
+                                  "ml-auto shrink-0 rounded-full px-1.5 text-xs font-semibold tabular-nums",
                                   here ? "bg-black/10" : "bg-white/15 text-sidebar-foreground",
                                 )}
                                 title={`${surveyVariablesWaiting} on the survey not added yet`}
+                                aria-label={`${surveyVariablesWaiting} survey variables not added yet`}
                               >
-                                {surveyVariablesWaiting}
+                                +{surveyVariablesWaiting}
                               </span>
                             ) : null}
                           </button>
@@ -276,7 +280,7 @@ export function SidePane({ onNavigate }: { onNavigate?: () => void }) {
           <ConnectionStatusBar />
         </div>
         <div className="flex items-center justify-between">
-          <span className="px-1 text-[11px] text-sidebar-muted">Preferences</span>
+          <span className="px-1 text-xs text-sidebar-muted">Preferences</span>
           <div className="flex items-center gap-0.5">
             <PreferencesMenu />
             <ThemeToggle />
@@ -337,8 +341,8 @@ function StepMark({
   return (
     <span
       className={cn(
-        "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
-        current && "bg-brand text-white",
+        "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+        current && "bg-primary text-primary-foreground",
         !current && done && "bg-white/15 text-sidebar-foreground",
         !current && !done && "border border-sidebar-border",
       )}
@@ -359,7 +363,7 @@ function RunRow({ run, onOpen }: { run: ActiveRun; onOpen?: () => void }) {
   const pct = run.total > 0 ? Math.min(100, Math.round((run.completed / run.total) * 100)) : 0;
   return (
     <div role="status" aria-live="off" className="mb-1 ml-3 mr-1 mt-1 space-y-1 pl-[26px]">
-      <div className="flex items-center justify-between text-[11px] text-sidebar-muted">
+      <div className="flex items-center justify-between text-xs text-sidebar-muted">
         {onOpen ? (
           <button
             type="button"

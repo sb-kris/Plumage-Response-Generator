@@ -36,7 +36,6 @@ import {
   Download,
   Info,
   RefreshCw,
-  Send,
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -69,10 +68,9 @@ type ResponseColKey =
 
 interface Props {
   gen: GenerateResponsesHookState;
-  onPush: () => void;
 }
 
-export function BasicPreviewCard({ gen, onPush }: Props) {
+export function BasicPreviewCard({ gen }: Props) {
   const responses = useResponsesStore((s) => s.responses);
   const warnings = useResponsesStore((s) => s.progress.warnings);
   const reset = useResponsesStore((s) => s.reset);
@@ -99,21 +97,9 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
   const pushedCount = responses.filter((r) => r.status === "pushed").length;
   const failedCount = responses.filter((r) => r.status === "failed").length;
   const allPushed = pushedCount > 0 && pushedCount === responses.length;
-  const partialPushed = pushedCount > 0 && pushedCount < responses.length;
   const remainingForPush = responses.length - pushedCount;
   const pushIsRunning = pushStatus === "running";
 
-  // When the user has navigated back to preview during a push, the button
-  // re-enters the push view (the hook is still running on the parent —
-  // returning here just makes progress visible again).
-  const pushButtonLabel = pushIsRunning
-    ? "View push progress…"
-    : allPushed
-      ? "Pushed · view details"
-      : partialPushed
-        ? `Continue push (${remainingForPush.toLocaleString()})`
-        : "Push to SurveySparrow";
-  const PushIcon = pushIsRunning ? Send : allPushed ? CheckCircle2 : Send;
 
   // Card starts expanded after generation completes so users see their results
   // immediately without an extra click. They can still collapse if they want.
@@ -300,24 +286,13 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
                 <Download className="h-3.5 w-3.5" />
                 Download CSV
               </Button>
-              <Button
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation(); // don't toggle card collapse
-                  onPush();
-                }}
-                className="gap-1.5"
-              >
-                <PushIcon className="h-3.5 w-3.5" />
-                {pushButtonLabel}
-              </Button>
               <ChevronsUpDown className="h-4 w-4 text-muted-foreground" aria-hidden />
             </div>
           </div>
           <CardDescription>
             {cardExpanded
               ? "Click a row to see its raw answers as JSON."
-              : "Click here to show the responses, or use the push button above."}
+              : "Click here to show the responses."}
           </CardDescription>
         </CardHeader>
 
@@ -383,7 +358,7 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
                   </div>
                 ))}
                 {warnings.length > 3 && (
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     (+{warnings.length - 3} more. Expand a row to see what was saved.)
                   </div>
                 )}
@@ -407,8 +382,8 @@ export function BasicPreviewCard({ gen, onPush }: Props) {
                 {allPushed
                   ? "All responses are live in your SurveySparrow survey's Responses tab."
                   : failedCount > 0
-                    ? "Some responses didn't reach SurveySparrow. Use the push button to retry them."
-                    : `${remainingForPush.toLocaleString()} haven't been sent yet. Use the push button to send the rest.`}
+                    ? "Some responses didn't reach SurveySparrow. Continue to push to retry them."
+                    : `${remainingForPush.toLocaleString()} haven't been sent yet. Continue to push to send the rest.`}
               </AlertDescription>
             </Alert>
           )}
@@ -648,7 +623,7 @@ function ResponseRow({
       {expanded && (
         <tr className="border-t bg-muted/20">
           <td colSpan={7} className="px-3 py-3">
-            <pre className="max-h-96 overflow-auto rounded-md border bg-background p-3 text-[11px] leading-relaxed">
+            <pre className="max-h-96 overflow-auto rounded-md border bg-background p-3 text-xs leading-relaxed">
               {JSON.stringify(response.answers, null, 2)}
             </pre>
           </td>
@@ -676,13 +651,13 @@ function StatTile({
 }) {
   return (
     <div className={cn("rounded-lg border bg-card/40 p-3", className)}>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         {title}
       </p>
       <p className="mt-1 truncate text-base font-semibold">
         {primaryNode ?? primary}
       </p>
-      <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">
+      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
         {secondary}
       </p>
     </div>
@@ -698,7 +673,7 @@ function SentimentBadge({
     sentiment === "promoter"
       ? "success"
       : sentiment === "detractor"
-        ? "destructive"
+        ? "danger"
         : "secondary";
   const label =
     sentiment === "promoter"
@@ -707,7 +682,7 @@ function SentimentBadge({
         ? "Detractor"
         : "Passive";
   return (
-    <Badge variant={variant} className="text-[10px]">
+    <Badge variant={variant} className="text-xs">
       {label}
     </Badge>
   );

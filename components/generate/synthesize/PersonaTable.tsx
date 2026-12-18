@@ -45,7 +45,8 @@ interface Props {
 }
 
 export function PersonaTable({ personas }: Props) {
-  const [open, setOpen] = useState(false);
+  // Open from the start: the list is the point of this screen.
+  const [open, setOpen] = useState(true);
   const [showAll, setShowAll] = useState(false);
 
   // Sort state — defaults to ascending by index (preserves natural order).
@@ -216,7 +217,7 @@ function PersonaRow({ persona }: { persona: Persona }) {
       <td className="px-3 py-2 align-middle text-xs">{langLabel}</td>
       <td className="px-3 py-2 align-middle text-xs">
         <div className="truncate">{persona.countryName}</div>
-        <div className="truncate text-[10px] text-muted-foreground">{persona.city}</div>
+        <div className="truncate text-xs text-muted-foreground">{persona.city}</div>
       </td>
       <td className="px-3 py-2 align-middle">
         <SentimentBadge sentiment={persona.sentimentArchetype} />
@@ -233,11 +234,11 @@ function PersonaRow({ persona }: { persona: Persona }) {
 
 function SentimentBadge({ sentiment }: { sentiment: Persona["sentimentArchetype"] }) {
   const variant =
-    sentiment === "promoter" ? "success" : sentiment === "detractor" ? "destructive" : "secondary";
+    sentiment === "promoter" ? "success" : sentiment === "detractor" ? "danger" : "secondary";
   const label =
     sentiment === "promoter" ? "Promoter" : sentiment === "detractor" ? "Detractor" : "Passive";
   return (
-    <Badge variant={variant} className="text-[10px]">
+    <Badge variant={variant} className="text-xs">
       {label}
     </Badge>
   );
@@ -251,7 +252,7 @@ function VerbosityPill({ verbosity }: { verbosity: Persona["verbosity"] }) {
         ? "bg-muted text-muted-foreground"
         : "bg-secondary text-secondary-foreground";
   return (
-    <span className={cn("rounded px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide", cls)}>
+    <span className={cn("rounded px-2 py-0.5 text-xs font-medium uppercase tracking-wide", cls)}>
       {verbosity}
     </span>
   );

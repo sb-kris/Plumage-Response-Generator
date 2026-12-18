@@ -64,7 +64,7 @@ export function SurveyVariablesSummary() {
                   title={v.description ?? undefined}
                 >
                   <span className="font-medium">{(v.label ?? "").trim() || v.name}</span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {v.personaBinding ? "from contact" : (v.type ?? "STRING").toUpperCase()}
                   </span>
                 </li>
